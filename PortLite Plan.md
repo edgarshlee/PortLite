@@ -13,7 +13,7 @@
 
 | 항목 | 결정 |
 |------|------|
-| 백엔드 | Java 21 + Spring Boot 3, Spring Data JPA, Spring Security |
+| 백엔드 | Java 21 + Spring Boot 4.1 (3.x는 OSS 지원 종료), Spring Data JPA, Spring Security, Maven |
 | 프론트엔드 | React + TypeScript (Vite) |
 | DB | PostgreSQL |
 | 메시징 | Kafka |
