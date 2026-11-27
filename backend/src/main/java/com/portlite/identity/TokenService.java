@@ -12,6 +12,12 @@ import org.springframework.stereotype.Service;
 @Service
 class TokenService {
 
+	static final String ISSUER = "portlite";
+
+	static final String ROLE_CLAIM = "role";
+
+	static final MacAlgorithm SIGNING_ALGORITHM = MacAlgorithm.HS256;
+
 	private final JwtEncoder encoder;
 
 	private final JwtProperties properties;
@@ -24,13 +30,13 @@ class TokenService {
 	String issue(User user) {
 		Instant now = Instant.now();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
-			.issuer(SecurityConfig.ISSUER)
+			.issuer(ISSUER)
 			.subject(user.getId().toString())
 			.issuedAt(now)
 			.expiresAt(now.plus(properties.ttl()))
-			.claim("role", user.getRole().name())
+			.claim(ROLE_CLAIM, user.getRole().name())
 			.build();
-		return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+		return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(SIGNING_ALGORITHM).build(), claims))
 			.getTokenValue();
 	}
 

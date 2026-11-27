@@ -1,6 +1,5 @@
 package com.portlite.identity;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,6 +9,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import javax.crypto.spec.SecretKeySpec;
+
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.RequestDispatcher;
 
 import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
@@ -21,10 +23,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
@@ -90,6 +90,30 @@ class AuthApiTests {
 	}
 
 	@Test
+	void 헬스체크는_토큰_없이_접근할_수_있다() throws Exception {
+		mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+	}
+
+	@Test
+	void 로그아웃_경로는_토큰_없이_접근할_수_없다() throws Exception {
+		mvc.perform(get("/logout")).andExpect(status().isUnauthorized());
+		mvc.perform(post("/logout")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 오류_경로는_직접_요청을_차단하고_내부_오류_디스패치를_처리한다() throws Exception {
+		mvc.perform(get("/error")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/error").accept(MediaType.APPLICATION_JSON)
+			.requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
+			.with(request -> {
+				request.setDispatcherType(DispatcherType.ERROR);
+				return request;
+			}))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.status").value(404));
+	}
+
+	@Test
 	void 만료된_토큰은_401() throws Exception {
 		Instant past = Instant.now().minus(2, ChronoUnit.HOURS);
 		String expired = encode(encoder, JwtClaimsSet.builder()
@@ -110,16 +134,6 @@ class AuthApiTests {
 	void 발급자가_다른_토큰은_401() throws Exception {
 		String token = encode(encoder, validClaims("1", "OPERATOR", "someone-else"));
 		mvc.perform(get("/api/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
-	}
-
-	@Test
-	void role_클레임을_ROLE_권한으로_변환한다() {
-		Jwt jwt = Jwt.withTokenValue("t").header("alg", "HS256").subject("3").claim("role", "OPERATOR").build();
-		assertThat(SecurityConfig.jwtAuthenticationConverter().convert(jwt).getAuthorities())
-			.extracting(GrantedAuthority::getAuthority)
-			// Spring Security 7은 인증 수단 권한(FACTOR_BEARER)을 함께 부여한다
-			.contains("ROLE_OPERATOR")
-			.doesNotContain("ROLE_SHIPPER");
 	}
 
 	private String tokenOf(String email) throws Exception {

@@ -136,9 +136,10 @@ class QuoteApiTests {
 	}
 
 	@Test
-	void 운영자는_견적을_만들_수_없고_미인증은_401() throws Exception {
-		createQuote(OPERATOR, fcl("KRPUS", "USLAX", "{\"containerType\":\"20GP\",\"quantity\":1}"))
-			.andExpect(status().isForbidden());
+	void 발급한_토큰으로_화주만_견적을_발행할_수_있다() throws Exception {
+		String quote = fcl("KRPUS", "USLAX", "{\"containerType\":\"20GP\",\"quantity\":1}");
+		createQuote(SHIPPER1, quote).andExpect(status().isCreated());
+		createQuote(OPERATOR, quote).andExpect(status().isForbidden());
 		mvc.perform(get("/api/quotes")).andExpect(status().isUnauthorized());
 	}
 

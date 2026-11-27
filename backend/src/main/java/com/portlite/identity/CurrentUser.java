@@ -6,7 +6,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 public record CurrentUser(long id, Role role) {
 
 	public static CurrentUser from(Jwt jwt) {
-		return new CurrentUser(Long.parseLong(jwt.getSubject()), Role.valueOf(jwt.getClaimAsString("role")));
+		return new CurrentUser(Long.parseLong(jwt.getSubject()), Role.valueOf(jwt.getClaimAsString(TokenService.ROLE_CLAIM)));
 	}
 
 	public boolean isOperator() {
