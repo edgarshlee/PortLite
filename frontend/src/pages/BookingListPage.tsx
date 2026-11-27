@@ -137,7 +137,7 @@ function BookingRow({ booking, isOperator, busy, rejecting, onApprove, onStartRe
         <td>
           <strong>{booking.bookingNo}</strong>
           <div>
-            <Link className="muted" to={`/quotes/${booking.quoteId}`}>
+            <Link className="meta" to={`/quotes/${booking.quoteId}`}>
               견적 #{booking.quoteId}
             </Link>
           </div>
@@ -150,16 +150,16 @@ function BookingRow({ booking, isOperator, busy, rejecting, onApprove, onStartRe
         <td>{formatDateTime(booking.createdAt)}</td>
         <td>
           <StatusBadge status={booking.status} />
-          {booking.rejectReason && <div className="muted">{booking.rejectReason}</div>}
+          {booking.rejectReason && <div className="meta">{booking.rejectReason}</div>}
         </td>
         <td>
           {booking.shipment ? (
             <>
               {booking.shipment.shipmentNo}
-              <div className="muted">선사 참조 {booking.shipment.carrierBookingRef}</div>
+              <div className="meta">선사 참조 {booking.shipment.carrierBookingRef}</div>
             </>
           ) : (
-            <span className="muted">없음</span>
+            <span className="meta">없음</span>
           )}
         </td>
         {isOperator && (

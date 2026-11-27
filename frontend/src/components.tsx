@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
-import type { ApiError, BookingStatus, QuoteStatus, Role } from './api'
+import type { ApiError, Role, ShipmentStatus } from './api'
 import { useAuth } from './auth'
-import { STATUS_LABELS } from './format'
+import { STATUS_LABELS, type AnyStatus } from './format'
 import { usePorts } from './hooks'
 
-/** 항로 표기. 출발항 → 도착항을 하나의 선으로 잇는다. large는 견적 상세의 머리글. */
+/**
+ * 항로 표기. 목록에서는 회색 선으로 조용히, 견적 상세(large)에서는 신호 주황으로 그어
+ * 화면에서 가장 먼저 읽히게 한다.
+ */
 export function Lane({ pol, pod, days, size = 'small' }: { pol: string; pod: string; days?: number; size?: 'small' | 'large' }) {
   const ports = usePorts()
   const name = (code: string) => ports.get(code)?.name
@@ -26,8 +29,33 @@ export function Lane({ pol, pod, days, size = 'small' }: { pol: string; pod: str
   )
 }
 
-export function StatusBadge({ status }: { status: QuoteStatus | BookingStatus }) {
-  return <span className={`badge badge--${status.toLowerCase()}`}>{STATUS_LABELS[status]}</span>
+/** 상태는 색 점과 글자로 보여준다. 색만으로 구분하지 않도록 글자를 항상 함께 쓴다. */
+export function StatusBadge({ status }: { status: AnyStatus }) {
+  return <span className={`status status--${status.toLowerCase()}`}>{STATUS_LABELS[status]}</span>
+}
+
+const STOPS: { key: ShipmentStatus; label: string }[] = [
+  { key: 'BOOKED', label: '예약' },
+  { key: 'DEPARTED', label: '출항' },
+  { key: 'ARRIVED', label: '도착' },
+]
+
+/** 선적 진행선. 지나온 구간은 진하게, 지금 향하고 있는 구간 하나만 신호 주황으로 그린다. */
+export function Milestones({ status, delayed }: { status: ShipmentStatus; delayed?: boolean }) {
+  if (status === 'CANCELLED') return <StatusBadge status="CANCELLED" />
+  const reached = STOPS.findIndex((stop) => stop.key === status)
+  return (
+    <div className="milestones-wrap">
+      <ol className="milestones" aria-label={`진행 상황: ${STATUS_LABELS[status]}`}>
+        {STOPS.map((stop, index) => (
+          <li key={stop.key} data-state={index <= reached ? 'done' : index === reached + 1 ? 'next' : 'todo'}>
+            {stop.label}
+          </li>
+        ))}
+      </ol>
+      {delayed && <span className="status status--rejected">지연</span>}
+    </div>
+  )
 }
 
 export function ErrorNote({ error }: { error?: ApiError | null }) {
@@ -39,30 +67,30 @@ export function ErrorNote({ error }: { error?: ApiError | null }) {
   )
 }
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+export function PageHeader({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
   return (
     <header className="page-header">
-      <h1>{title}</h1>
-      {children}
+      <div>
+        <h1>{title}</h1>
+        {description && <p className="page-description">{description}</p>}
+      </div>
+      {children && <div className="page-actions">{children}</div>}
     </header>
   )
 }
 
-/** 화주는 견적부터, 운영자는 승인 대기 부킹부터 시작한다. */
-export function Home() {
-  const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
-  return <Navigate to={user.role === 'OPERATOR' ? '/bookings?status=PENDING' : '/quotes'} replace />
-}
-
 const NAV: Record<Role, { to: string; label: string }[]> = {
   SHIPPER: [
+    { to: '/', label: '개요' },
     { to: '/quotes/new', label: '견적 요청' },
     { to: '/quotes', label: '견적' },
     { to: '/bookings', label: '부킹' },
+    { to: '/shipments', label: '선적' },
   ],
   OPERATOR: [
+    { to: '/', label: '개요' },
     { to: '/bookings', label: '부킹' },
+    { to: '/shipments', label: '선적' },
     { to: '/quotes', label: '견적' },
   ],
 }
@@ -77,7 +105,7 @@ export function AppShell({ role }: { role?: Role }) {
 
   return (
     <div className="shell">
-      <header className="topbar">
+      <aside className="sidebar">
         <Link to="/" className="wordmark">
           PortLite
         </Link>
@@ -89,15 +117,13 @@ export function AppShell({ role }: { role?: Role }) {
           ))}
         </nav>
         <div className="account">
-          <span>
-            {user.companyName}
-            <span className="account-role">{user.role === 'OPERATOR' ? '운영자' : '화주'}</span>
-          </span>
-          <button type="button" className="button button--quiet" onClick={logout}>
+          <span className="account-name">{user.companyName}</span>
+          <span className="account-role">{user.role === 'OPERATOR' ? '포워더 운영자' : '화주'}</span>
+          <button type="button" className="text-button" onClick={logout}>
             로그아웃
           </button>
         </div>
-      </header>
+      </aside>
       <main className="content">
         <Outlet />
       </main>

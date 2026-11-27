@@ -15,7 +15,7 @@ export function QuoteDetailPage() {
   const [busy, setBusy] = useState(false)
 
   if (error) return <ErrorNote error={error} />
-  if (!quote) return <p className="muted">견적을 불러오는 중입니다.</p>
+  if (!quote) return <p className="meta">견적을 불러오는 중입니다.</p>
 
   async function requestBooking() {
     setBusy(true)
@@ -82,7 +82,7 @@ export function QuoteDetailPage() {
                   <td>
                     {chargeLabel(line.code)}
                     {(line.containerType || line.portCode) && (
-                      <span className="muted"> {[line.containerType, line.portCode].filter(Boolean).join(', ')}</span>
+                      <span className="meta"> {[line.containerType, line.portCode].filter(Boolean).join(', ')}</span>
                     )}
                   </td>
                   <td>{basisLabel(line.basis)}</td>
@@ -107,7 +107,7 @@ export function QuoteDetailPage() {
               </li>
             ))}
           </ul>
-          <p className="muted">통화별 합계입니다. 환율 환산은 하지 않습니다.</p>
+          <p className="meta">통화별 합계입니다. 환율 환산은 하지 않습니다.</p>
         </div>
       </section>
 
@@ -132,13 +132,13 @@ function QuoteAction({ quote, canAccept, busy, onAccept }: { quote: Quote; canAc
       </p>
     )
   }
-  if (!canAccept) return <p className="next-step muted">화주가 수락하면 부킹 승인 대기 목록에 올라옵니다.</p>
+  if (!canAccept) return <p className="next-step meta">화주가 수락하면 부킹 승인 대기 목록에 올라옵니다.</p>
   return (
     <div className="next-step">
       <button type="button" className="button button--primary" disabled={busy} onClick={onAccept}>
         이 견적으로 부킹 요청
       </button>
-      <span className="muted">{formatDateTime(quote.validUntil)}까지 요청할 수 있습니다.</span>
+      <span className="meta">{formatDateTime(quote.validUntil)}까지 요청할 수 있습니다.</span>
     </div>
   )
 }

@@ -55,6 +55,23 @@ export interface Booking {
   shipment: ShipmentRef | null
 }
 
+export type ShipmentStatus = 'BOOKED' | 'DEPARTED' | 'ARRIVED' | 'CANCELLED'
+
+export interface Shipment {
+  id: number
+  shipmentNo: string
+  bookingId: number
+  carrierBookingRef: string
+  pol: string
+  pod: string
+  plannedEtd: string
+  originalEta: string
+  latestEta: string
+  status: ShipmentStatus
+  delayed: boolean
+  createdAt: string
+}
+
 export interface Session { token: string; user: User }
 
 export class ApiError extends Error {

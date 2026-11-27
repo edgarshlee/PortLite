@@ -63,14 +63,16 @@ export function QuoteNewPage() {
           </label>
         </div>
 
-        <fieldset className="segmented">
+        <fieldset>
           <legend>운송 방식</legend>
-          {(['FCL', 'LCL'] as const).map((value) => (
-            <label key={value}>
-              <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} />
-              <span>{value === 'FCL' ? 'FCL 컨테이너 단독' : 'LCL 소량 혼재'}</span>
-            </label>
-          ))}
+          <div className="segmented">
+            {(['FCL', 'LCL'] as const).map((value) => (
+              <label key={value}>
+                <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} />
+                <span>{value === 'FCL' ? 'FCL 컨테이너 단독' : 'LCL 소량 혼재'}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
 
         {mode === 'FCL' ? (
