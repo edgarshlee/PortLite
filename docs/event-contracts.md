@@ -10,12 +10,11 @@
 | `carrier.tracking.events` | 시뮬레이터 → 백엔드 | `carrierBookingRef` | 3 | 선사 추적 이벤트 |
 | `carrier.tracking.events.dlq` | 백엔드 → 운영자 | 원본 키 | 3 | 처리 실패 이벤트 보관 |
 
-같은 선적의 메시지는 키가 같아 같은 파티션으로 들어간다. 따라서 선적 단위로 순서가 보장된다. 토픽은 백엔드 기동 시 `NewTopic` 빈으로 생성한다.
+같은 토픽에서 같은 선적 키를 가진 메시지는 같은 파티션에 기록되며, 소비자는 파티션 오프셋 순서로 읽는다. 발행 순서와 실제 이벤트 발생 순서는 달라질 수 있다. 토픽은 백엔드 기동 시 `NewTopic` 빈으로 생성한다.
 
 ## 2. 백엔드 → 시뮬레이터
 
-부킹 승인·취소 트랜잭션에서 `outbox_event`에 기록하고, 커밋된 후에 발행한다([ADR-0001](adr/0001-simulator-integration-kafka-outbox.md)).
-발행은 at-least-once이므로 시뮬레이터는 `messageId`로 중복을 제거한다.
+선적을 생성하는 부킹 승인 및 선적 취소 트랜잭션에서 Outbox에 기록하고, 커밋된 후에 발행한다([ADR-0001](adr/0001-simulator-integration-kafka-outbox.md)). 재발행에는 최초 `messageId`를 사용한다. 시뮬레이터의 중복 제거와 복구는 6장을 따른다.
 
 ### SHIPMENT_BOOKED
 ```json
@@ -83,15 +82,15 @@
 1. 메시지를 역직렬화하고 계약을 검증한다. 실패하면 재시도하지 않고 DLQ로 보낸다.
 2. `carrier_event.event_id`가 이미 있으면 중복이므로 아무것도 하지 않고 커밋한다.
 3. `carrierBookingRef`로 선적을 조회한다. 없으면 재시도하지 않고 DLQ로 보낸다.
-4. shipment 모듈의 공개 API로 전이를 적용하고 결과(`APPLIED`, `TIMELINE_ONLY`, `IGNORED`)를 받는다.
+4. 선적에 종속된 계약(출항·도착 항구 등)을 검증한다. 실패하면 DLQ 대상으로 분류한다. 검증을 통과하면 shipment 모듈의 공개 API로 전이를 적용하고 결과(`APPLIED`, `TIMELINE_ONLY`, `IGNORED`)를 받는다.
 5. `carrier_event`에 결과와 함께 저장한다. 이 기록이 멱등 처리 기록과 타임라인을 겸한다.
 
-- Kafka 오프셋은 DB 커밋 후에 커밋한다(`AckMode.RECORD`).
+- 정상 처리의 Kafka 오프셋은 DB 커밋 후에 커밋한다(`AckMode.RECORD`). 실패 처리의 오프셋은 5장을 따른다.
 - DB 커밋과 오프셋 커밋 사이에 장애가 나면 메시지를 다시 받게 된다. 이 경우 2단계에서 중복으로 걸러진다.
 
 ## 5. 실패 처리와 DLQ
 
-Spring Kafka의 `DefaultErrorHandler`와 `DeadLetterPublishingRecoverer`를 쓴다.
+Spring Kafka의 `DefaultErrorHandler`와 `DeadLetterPublishingRecoverer`를 사용하고, 대상 토픽을 `carrier.tracking.events.dlq`로 지정한다. DLQ 발행 성공이 확인된 뒤에만 원본 오프셋을 커밋한다. 발행 실패나 확인 시간 초과는 복구 실패로 처리해 원본을 다시 소비할 수 있게 한다.
 
 | 실패 유형 | 예 | 처리 |
 |-----------|----|------|
@@ -105,7 +104,7 @@ DLQ 메시지는 원본 키와 값을 그대로 보존한다. 실패 사유는 �
 - `kafka_dlt-original-partition`
 - `kafka_dlt-original-offset`
 
-**재처리**: 원인을 해결한 뒤 DLQ 메시지를 원래의 키와 `eventId` 그대로 `carrier.tracking.events`에 다시 발행한다. 이미 처리된 이벤트라면 멱등 처리로 걸러진다. 구체적인 명령은 M3에서 README에 기록한다.
+**재처리**: 계약에 맞게 복구할 수 있고 원래 키와 유효한 `eventId`를 확인할 수 있는 메시지만 해당 키와 ID로 `carrier.tracking.events`에 다시 발행한다. 이미 처리된 ID는 멱등 처리로 걸러진다. 키나 `eventId`가 누락되었거나 유효하지 않은 원문은 DLQ에 보관하고, 올바른 원본을 확보했을 때 발행한다. M3에서 재발행 명령과 DLQ 발행 실패 시 원본 오프셋이 유지되는지를 확인하는 절차를 README에 기록한다.
 
 ## 6. 시뮬레이터 동작
 
@@ -113,6 +112,10 @@ DLQ 메시지는 원본 키와 값을 그대로 보존한다. 실패 사유는 �
 - 시간은 압축해서 진행한다. 설정값 `simulator.seconds-per-day`의 기본값은 10초다.
 - `occurredAt`은 시뮬레이션 시계 기준이다. `plannedEtd`부터 시작해 압축된 시간만큼 진행한다.
 - 시나리오는 `carrierBookingRef` 해시로 결정한다. 데모용 API로 지정할 수도 있다.
+- 시뮬레이터는 PostgreSQL의 전용 스키마에 처리한 `messageId`, 선적별 시나리오와 발행 진행 상태를 보존한다. 부킹 요청을 처리할 때 이벤트별 예약 시각·페이로드·`eventId`를 함께 확정한 후 요청 오프셋을 커밋한다.
+- 재시작하면 미발행 이벤트부터 이어간다. 각 이벤트는 Kafka 발행 확인 후 발행 완료로 표시하며, 확인 이후 진행 상태 저장 전에 중단되면 저장된 동일 `eventId`로 재발행한다.
+- 취소 요청은 시나리오 생성 전이라도 `carrierBookingRef`별 취소 상태를 저장하고 남은 예약을 중지한다. 이후 도착한 `SHIPMENT_BOOKED`는 취소 상태를 유지한다. 취소와 이미 시작된 발행이 겹치는 경우에는 백엔드의 `CANCELLED` 규칙을 적용한다.
+- 요청 오프셋 커밋 직후 재시작, 이벤트 발행 확인 직후 재시작, 취소 후 늦은 부킹 요청을 통합 테스트로 검증한다.
 
 | 시나리오 | 이벤트 흐름 |
 |----------|-------------|
@@ -121,4 +124,4 @@ DLQ 메시지는 원본 키와 값을 그대로 보존한다. 실패 사유는 �
 | `RECOVERED` | 출항 → ETA 3일 연장 → ETA 원복 → 도착 |
 | `OUT_OF_ORDER` | 도착 이벤트를 출항 이벤트보다 먼저 발행 |
 | `DUPLICATE` | 같은 `eventId`를 두 번 발행 |
-| `MALFORMED` | 필수 필드를 뺀 이벤트를 1건 발행(DLQ 시연) |
+| `MALFORMED` | 유효한 `eventId`를 유지하고 유형별 필수 필드를 하나 뺀 이벤트를 1건 발행해 DLQ 재처리를 시연 |

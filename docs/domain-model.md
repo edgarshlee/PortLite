@@ -57,25 +57,25 @@ M1 산출물. 견적부터 도착까지 P1 흐름의 애그리거트, 상태 전
 
 - 라인 금액은 통화의 소수 자릿수(USD 2, KRW 0)에 맞춰 HALF_UP으로 반올림한다.
 - 통화는 라인별로 보존한다. 합계는 통화별로 따로 표시하고 환산하지 않는다([ADR-0004](adr/0004-rate-card-and-currency.md)).
-- 예상 운송일수(`transitDays`)는 RateCard에서 가져와 견적에 저장한다.
+- 예상 운송일수(`transitDays`)는 견적에 사용한 RateCard 중 가장 긴 값을 저장한다. 여러 컨테이너 타입을 견적에 담더라도 선적의 최초 ETA는 하나다.
 
 ### 유효기간
-`validUntil = min(발행 시각 + 7일, RateCard.validTo 당일 23:59:59 UTC)`
+`validUntil`은 발행 시각에서 7일 뒤와, 견적에 사용한 RateCard 중 가장 이른 `validTo`의 다음 날 00:00 UTC 중 빠른 시각이다. `validUntil`은 수락 가능 구간의 끝이며 해당 시각부터 만료다.
 
 ### 불변식
-- 발행한 견적과 라인은 수정하거나 삭제하지 않는다. 부킹은 견적을 참조하므로 수락 당시의 금액·통화·라인이 그대로 보존된다. 이후 운임표가 바뀌어도 영향을 받지 않는다.
-- 상태는 `ISSUED`, `ACCEPTED`만 저장한다. 만료 여부는 저장하지 않고 `status = ISSUED && now > validUntil`로 판정한다. 배치 작업이 필요 없다.
+- 발행한 견적의 운송 조건·금액·통화·비용 항목과 유효기간은 고정한다. 수락은 상태와 `acceptedAt`을 갱신한다. 부킹은 견적을 참조하며 참조 중인 견적과 비용 라인은 보존한다.
+- 상태는 `ISSUED`, `ACCEPTED`만 저장한다. 미수락 견적의 만료 여부는 조회와 수락 시 `status = ISSUED && now ≥ validUntil`로 판정한다.
 
 ### 상태 전이
 
 | 현재 | 커맨드 | 주체 | 조건 | 결과 |
 |------|--------|------|------|------|
-| ISSUED | 수락 | 견적 소유 화주 | `now ≤ validUntil` | `ACCEPTED`, `acceptedAt` 기록, Booking(`PENDING`) 생성 |
-| ISSUED(만료) | 수락 | 견적 소유 화주 | `now > validUntil` | `409 QUOTE_EXPIRED`, 변경 없음 |
+| ISSUED | 수락 | 견적 소유 화주 | `now < validUntil` | `ACCEPTED`, `acceptedAt` 기록, 같은 트랜잭션에서 Booking(`PENDING`) 생성 |
+| ISSUED(만료) | 수락 | 견적 소유 화주 | `now ≥ validUntil` | `409 QUOTE_EXPIRED`, 변경 없음 |
 | ACCEPTED | 수락 | 견적 소유 화주 | - | 기존 Booking 반환(200), 변경 없음 |
 | any | 수락 | 다른 화주 | - | `404` (존재 여부를 노출하지 않음) |
 
-동시 수락 요청에 대해서는 `booking.quote_id` 유일 제약과 Quote의 `@Version`으로 부킹을 하나만 만든다. 늦게 처리된 요청은 유일 제약 위반을 잡아 기존 부킹을 조회해 반환한다.
+동시 수락 요청은 `booking.quote_id` 유일 제약과 Quote의 `@Version`으로 보호한다. 해당 유일 제약 또는 낙관적 락 충돌이 나면 실패한 트랜잭션을 롤백한 뒤 새 트랜잭션에서 소유권과 최신 견적·부킹을 조회해 위 표를 적용한다. 동시 수락 두 건이 같은 부킹 ID를 받고 DB에 부킹 한 건만 남는지 검증한다.
 
 ## 4. 부킹(Booking)
 
@@ -88,7 +88,7 @@ M1 산출물. 견적부터 도착까지 P1 흐름의 애그리거트, 상태 전
 | REJECTED | 승인/거절 | 운영자 | - | `409 BOOKING_ALREADY_DECIDED` |
 
 - 승인 트랜잭션의 범위: Booking 상태 변경, Shipment 생성(`shipment.booking_id` 유일), Outbox에 `SHIPMENT_BOOKED` 기록. 셋 중 하나라도 실패하면 전부 롤백한다.
-- 동시 승인은 Booking의 `@Version`으로 하나만 성공한다. 진 쪽은 다시 조회해 위 표에 따라 응답한다. `booking_id` 유일 제약은 최종 안전장치다.
+- 동시 승인·거절은 Booking의 `@Version`과 `shipment.booking_id` 유일 제약으로 보호한다. 해당 제약 또는 낙관적 락 충돌이 나면 실패한 트랜잭션을 롤백한 뒤 새 트랜잭션에서 최신 부킹·선적을 조회해 위 표를 적용한다.
 - 화주가 직접 부킹을 취소하는 기능은 범위 밖이다.
 
 ## 5. 선적(Shipment)
@@ -100,7 +100,7 @@ M1 산출물. 견적부터 도착까지 P1 흐름의 애그리거트, 상태 전
 | `pol`, `pod`, `plannedEtd` | 견적에서 복사(불변) |
 | `originalEta` | `plannedEtd 00:00 UTC + transitDays`. 지연 판정의 기준이며 불변 |
 | `latestEta` | 처음에는 `originalEta`. 이후 `ETA_UPDATED` 이벤트로 갱신 |
-| `latestEtaAsOf` | `latestEta`를 정한 이벤트의 `occurredAt` |
+| `latestEtaAsOf`, `positionAsOf` | 처음에는 `null`. 각각 첫 유효 ETA·위치 보고의 `occurredAt`부터 기록 |
 | `delayed` | `false` |
 
 ### 상태 다이어그램
@@ -121,7 +121,7 @@ stateDiagram-v2
 ### 상태 전이표
 
 선사 이벤트의 처리 결과는 세 가지다.
-- `APPLIED`: 상태 또는 ETA를 변경하고 타임라인에 추가한다.
+- `APPLIED`: 상태·ETA·위치 중 하나를 갱신한다. 위치 보고는 타임라인에서 제외한다.
 - `TIMELINE_ONLY`: 상태는 그대로 두고 타임라인에만 추가한다.
 - `IGNORED`: 처리 기록만 남기고 타임라인에 추가하지 않는다.
 
@@ -132,24 +132,27 @@ stateDiagram-v2
 | DEPARTED | `VESSEL_ARRIVED` | 선사 | `portCode = pod` | `ARRIVED`, `delayed=false` · APPLIED |
 | DEPARTED | `VESSEL_DEPARTED` | 선사 | 다른 eventId의 중복 보고 | 상태 유지 · TIMELINE_ONLY |
 | ARRIVED | `VESSEL_DEPARTED` | 선사 | 늦게 도착한 과거 이벤트 | 상태 유지 · TIMELINE_ONLY |
-| BOOKED, DEPARTED | `ETA_UPDATED` | 선사 | `occurredAt > latestEtaAsOf` | `latestEta`·`latestEtaAsOf` 갱신, 지연 재판정 · APPLIED |
+| ARRIVED | `VESSEL_ARRIVED` | 선사 | 다른 eventId의 중복 보고 | 변경 없음 · IGNORED |
+| BOOKED, DEPARTED | `ETA_UPDATED` | 선사 | `latestEtaAsOf`가 비어 있거나 `occurredAt > latestEtaAsOf` | `latestEta`·`latestEtaAsOf` 갱신, 지연 재판정 · APPLIED |
 | BOOKED, DEPARTED | `ETA_UPDATED` | 선사 | `occurredAt ≤ latestEtaAsOf` (오래된 ETA) | ETA 유지 · TIMELINE_ONLY |
 | ARRIVED | `ETA_UPDATED` | 선사 | - | 변경 없음 · TIMELINE_ONLY |
-| BOOKED, DEPARTED, ARRIVED | `POSITION_REPORTED` | 선사 | `occurredAt > positionAsOf` | 최신 위치 갱신 · APPLIED(타임라인 미표시) |
+| BOOKED, DEPARTED, ARRIVED | `POSITION_REPORTED` | 선사 | `positionAsOf`가 비어 있거나 `occurredAt > positionAsOf` | 최신 위치와 `positionAsOf` 갱신 · APPLIED |
+| BOOKED, DEPARTED, ARRIVED | `POSITION_REPORTED` | 선사 | `occurredAt ≤ positionAsOf` | 변경 없음 · IGNORED |
 | BOOKED | 취소 | 운영자 | - | `CANCELLED`, `delayed=false`, Outbox에 `SHIPMENT_CANCELLED` 기록 |
 | DEPARTED, ARRIVED | 취소 | 운영자 | - | `409 SHIPMENT_NOT_CANCELLABLE` |
-| CANCELLED | 모든 선사 이벤트 | 선사 | - | 변경 없음 · IGNORED |
+| CANCELLED | 모든 선사 이벤트 | 선사 | 계약 검증 통과 | 변경 없음 · IGNORED |
 | any | 포트 불일치 등 계약 위반 | 선사 | - | 처리하지 않고 DLQ로 보냄([event-contracts.md](event-contracts.md#5-실패-처리와-dlq)) |
 
 ### 지연 판정
 - `delayed = status ∈ {BOOKED, DEPARTED} && latestEta > originalEta + 24h`
   - 24h 기준값은 설정(`portlite.delay-threshold`)으로 바꿀 수 있다.
+  - 기준과 정확히 같으면 정상이고, 기준을 초과하면 지연이다. 두 경곗값을 테스트한다.
 - `false → true`가 되면 `ShipmentDelayDetected`를 발행한다. notification 모듈이 이를 받아 화주 알림을 만든다.
 - `true → false`가 되면 `ShipmentDelayCleared`를 발행한다. 원인은 ETA 회복, 도착, 취소 중 하나다.
 - 상태와 최신 ETA는 과거 이벤트로 되돌아가지 않는다. ETA 변경 이력은 타임라인에서 확인한다.
 
 ### 동시성
-- 같은 선적의 선사 이벤트는 같은 파티션으로 들어오므로 순서대로 처리된다.
+- 같은 선적의 선사 이벤트는 한 파티션에서 Kafka에 기록된 순서로 처리된다. 발생 시각의 순서는 앞의 전이표와 최신성 규칙으로 처리한다.
 - 운영자 취소와 이벤트 처리가 겹치면 Shipment의 `@Version`으로 충돌을 감지한다. 이벤트 처리 쪽은 재시도 대상 예외로 다시 처리한다.
 
 ## 6. 권한

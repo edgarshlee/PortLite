@@ -13,9 +13,9 @@
 ## 결정
 - 백엔드가 `carrier.booking.requests` 토픽에 `SHIPMENT_BOOKED`·`SHIPMENT_CANCELLED`를 발행한다.
 - 승인·취소 트랜잭션에서는 `outbox_event` 테이블에만 기록한다. 커밋 후 별도 릴레이가 Kafka로 발행한다.
-- 릴레이는 M3에서 Spring Modulith Event Externalization을 먼저 검토하고, 순서 보장이 부족하면 폴링 릴레이를 직접 구현한다.
+- 릴레이 구현은 M3에서 Spring Modulith Event Externalization과 직접 폴링을 비교해 결정한다. 커밋된 요청의 재발행과 동일 `messageId` 보존을 검증한다.
 
 ## 결과
 - 트랜잭션과 메시지 발행의 일관성이 보장된다. 백엔드와 선사가 양방향으로 이벤트를 주고받는 구조가 된다.
-- 발행은 at-least-once이므로 시뮬레이터가 `messageId`로 중복을 제거해야 한다.
-- Outbox 릴레이 지연(폴링 주기)만큼 선사에 늦게 전달된다. 데모 기준으로는 문제가 없다.
+- 발행은 at-least-once다. 시뮬레이터는 중복 제거 기록과 진행 상태를 저장하고, 재시작 시 같은 이벤트 ID로 미발행 작업을 이어간다. 취소 상태는 부킹보다 먼저 도착하더라도 보존한다. [시뮬레이터 계약](../event-contracts.md#6-시뮬레이터-동작)
+- 선사 전달 시간에는 릴레이 처리 지연이 포함된다.
