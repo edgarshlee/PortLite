@@ -69,6 +69,7 @@
   ├─ booking    부킹, 승인 흐름
   ├─ shipment   선적 애그리거트, 상태머신
   ├─ tracking   이벤트 소비, 타임라인 ← Kafka ← [carrier-simulator]
+  ├─ notification 지연 알림
   ├─ document   문서 업로드/생성
   └─ identity   인증, RBAC
             │
