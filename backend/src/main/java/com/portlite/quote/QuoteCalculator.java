@@ -55,10 +55,10 @@ final class QuoteCalculator {
 				BigDecimal quantity = BigDecimal.valueOf(container.getValue());
 				RateCard rate = pick(rates, type);
 				used.add(rate);
-				lines.add(line("OFR", type, rate.basis, rate.amount, quantity, rate.currency));
+				lines.add(line("OFR", type, null, rate.basis, rate.amount, quantity, rate.currency));
 				for (Surcharge s : applicable) {
 					if (s.basis == ChargeBasis.PER_CONTAINER && (s.containerType == null || s.containerType.equals(type))) {
-						lines.add(line(s.code, type, s.basis, s.amount, quantity, s.currency));
+						lines.add(line(s.code, type, s.portCode, s.basis, s.amount, quantity, s.currency));
 					}
 				}
 			}
@@ -67,10 +67,10 @@ final class QuoteCalculator {
 			RateCard rate = pick(rates, null);
 			used.add(rate);
 			BigDecimal revenueTon = revenueTon(cargo.cbm(), cargo.weightKg());
-			lines.add(line("OFR", null, rate.basis, rate.amount, revenueTon, rate.currency));
+			lines.add(line("OFR", null, null, rate.basis, rate.amount, revenueTon, rate.currency));
 			for (Surcharge s : applicable) {
 				if (s.basis == ChargeBasis.PER_WM) {
-					lines.add(line(s.code, null, s.basis, s.amount, revenueTon, s.currency));
+					lines.add(line(s.code, null, s.portCode, s.basis, s.amount, revenueTon, s.currency));
 				}
 			}
 		}
@@ -78,7 +78,7 @@ final class QuoteCalculator {
 		// B/L당 비용은 컨테이너 타입 수와 무관하게 견적당 한 번
 		for (Surcharge s : applicable) {
 			if (s.basis == ChargeBasis.PER_BL && (s.containerType == null || cargo.containers().containsKey(s.containerType))) {
-				lines.add(line(s.code, null, s.basis, s.amount, BigDecimal.ONE, s.currency));
+				lines.add(line(s.code, null, s.portCode, s.basis, s.amount, BigDecimal.ONE, s.currency));
 			}
 		}
 
@@ -115,11 +115,11 @@ final class QuoteCalculator {
 					"해당 항로·출항일에 적용할 운임이 없습니다" + (containerType == null ? "." : ": " + containerType)));
 	}
 
-	private static QuoteLine line(String code, String containerType, ChargeBasis basis, BigDecimal unitAmount,
+	private static QuoteLine line(String code, String containerType, String portCode, ChargeBasis basis, BigDecimal unitAmount,
 			BigDecimal quantity, String currency) {
 		int digits = Currency.getInstance(currency).getDefaultFractionDigits();
 		BigDecimal amount = unitAmount.multiply(quantity).setScale(digits, RoundingMode.HALF_UP);
-		return new QuoteLine(code, containerType, basis, unitAmount, quantity, currency, amount);
+		return new QuoteLine(code, containerType, portCode, basis, unitAmount, quantity, currency, amount);
 	}
 
 }

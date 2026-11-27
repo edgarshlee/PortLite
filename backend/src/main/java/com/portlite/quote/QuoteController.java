@@ -103,11 +103,11 @@ class QuoteController {
 
 	}
 
-	record LineResponse(String code, String containerType, ChargeBasis basis, String unitAmount, String quantity,
+	record LineResponse(String code, String containerType, String portCode, ChargeBasis basis, String unitAmount, String quantity,
 			String currency, String amount) {
 
 		static LineResponse from(QuoteLine line) {
-			return new LineResponse(line.code(), line.containerType(), line.basis(),
+			return new LineResponse(line.code(), line.containerType(), line.portCode(), line.basis(),
 					Money.format(line.currency(), line.unitAmount()), line.quantity().stripTrailingZeros().toPlainString(),
 					line.currency(), Money.format(line.currency(), line.amount()));
 		}
