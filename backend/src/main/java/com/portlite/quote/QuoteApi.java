@@ -14,6 +14,7 @@ import com.portlite.identity.CurrentUser;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 다른 모듈(booking)이 쓰는 견적 공개 API. */
@@ -27,7 +28,7 @@ public class QuoteApi {
 	}
 
 	/** 화주 본인의 견적을 수락한다. 호출자의 트랜잭션에 참여한다. */
-	@Transactional
+	@Transactional(propagation = Propagation.MANDATORY)
 	public QuoteSnapshot accept(CurrentUser shipper, long quoteId) {
 		Quote quote = quotes.findById(quoteId)
 			.filter(q -> q.shipperId == shipper.id())

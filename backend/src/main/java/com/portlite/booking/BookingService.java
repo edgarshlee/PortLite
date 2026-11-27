@@ -15,11 +15,13 @@ import com.portlite.shipment.ShipmentApi;
 import com.portlite.shipment.ShipmentApi.CargoContainer;
 import com.portlite.shipment.ShipmentApi.NewShipment;
 import com.portlite.shipment.ShipmentApi.ShipmentRef;
+import org.hibernate.exception.ConstraintViolationException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -85,7 +87,7 @@ class BookingService {
 		});
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	BookingResponse get(CurrentUser user, long bookingId) {
 		return bookings.findById(bookingId)
 			.filter(b -> user.canView(b.shipperId))
@@ -94,7 +96,7 @@ class BookingService {
 	}
 
 	// shortcut: 페이지 없이 전체를 반환, 데이터가 많아지면 Pageable 적용
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	List<BookingResponse> list(CurrentUser user, BookingStatus status) {
 		List<Booking> found;
 		if (user.isOperator()) {
@@ -118,9 +120,25 @@ class BookingService {
 		try {
 			return tx.execute(status -> action.get());
 		}
-		catch (OptimisticLockingFailureException | DataIntegrityViolationException conflict) {
+		catch (OptimisticLockingFailureException conflict) {
 			return tx.execute(status -> action.get());
 		}
+		catch (DataIntegrityViolationException failure) {
+			if (!isBookingConflict(failure)) {
+				throw failure;
+			}
+			return tx.execute(status -> action.get());
+		}
+	}
+
+	private static boolean isBookingConflict(DataIntegrityViolationException failure) {
+		for (Throwable cause = failure.getCause(); cause != null; cause = cause.getCause()) {
+			if (cause instanceof ConstraintViolationException violation) {
+				String constraint = violation.getConstraintName();
+				return "booking_quote_id_key".equals(constraint) || "shipment_booking_id_key".equals(constraint);
+			}
+		}
+		return false;
 	}
 
 	private Booking load(long bookingId) {
@@ -128,8 +146,9 @@ class BookingService {
 	}
 
 	private BookingResponse toResponse(Booking booking) {
-		return BookingResponse.from(booking, quoteApi.snapshot(booking.quoteId),
-				shipmentApi.findByBookingId(booking.id).orElse(null));
+		ShipmentRef shipment = booking.status == BookingStatus.APPROVED
+				? shipmentApi.findByBookingId(booking.id).orElse(null) : null;
+		return BookingResponse.from(booking, quoteApi.snapshot(booking.quoteId), shipment);
 	}
 
 	private static BusinessException notFound() {

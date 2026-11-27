@@ -5,9 +5,12 @@ import static com.portlite.ApiTestSupport.SHIPPER1;
 import static com.portlite.ApiTestSupport.SHIPPER2;
 import static com.portlite.ApiTestSupport.bearer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,7 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -30,6 +35,7 @@ import com.portlite.booking.BookingService.BookingResponse;
 import com.portlite.booking.BookingService.Requested;
 import com.portlite.identity.CurrentUser;
 import com.portlite.identity.Role;
+import com.portlite.quote.QuoteApi;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,8 +44,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.IllegalTransactionStateException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -56,6 +64,9 @@ class BookingApiTests {
 
 	@Autowired
 	BookingService bookingService;
+
+	@MockitoSpyBean
+	QuoteApi quoteApi;
 
 	@Test
 	void 견적을_수락하면_부킹을_만들고_재요청은_같은_부킹을_돌려준다() throws Exception {
@@ -174,6 +185,87 @@ class BookingApiTests {
 	}
 
 	@Test
+	void 승인과_겹친_목록_조회는_같은_시점의_부킹과_선적을_반환한다() throws Exception {
+		long bookingId = createBooking();
+		String operator = bearer(mvc, OPERATOR);
+		CountDownLatch bookingRead = new CountDownLatch(1);
+		CountDownLatch approvalCommitted = new CountDownLatch(1);
+		doAnswer(invocation -> {
+			bookingRead.countDown();
+			assertThat(approvalCommitted.await(10, TimeUnit.SECONDS)).isTrue();
+			return invocation.callRealMethod();
+		}).when(quoteApi).snapshots(anyCollection());
+
+		try (ExecutorService pool = Executors.newSingleThreadExecutor()) {
+			Future<ResultActions> pending = pool.submit(() -> mvc.perform(get("/api/bookings")
+				.param("status", "PENDING").header("Authorization", operator)));
+			try {
+				assertThat(bookingRead.await(10, TimeUnit.SECONDS)).isTrue();
+				approve(OPERATOR, bookingId).andExpect(status().isOk());
+			} finally {
+				approvalCommitted.countDown();
+			}
+			String body = pending.get(10, TimeUnit.SECONDS).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+			List<Map<String, Object>> matches = JsonPath.read(body, "$[?(@.id == " + bookingId + ")]");
+			assertThat(matches).singleElement().satisfies(booking -> assertThat(booking)
+				.containsEntry("status", "PENDING").containsEntry("shipment", null));
+		}
+		mvc.perform(get("/api/bookings/" + bookingId).header("Authorization", operator))
+			.andExpect(jsonPath("$.status").value("APPROVED"))
+			.andExpect(jsonPath("$.shipment.id").isNumber());
+	}
+
+	@Test
+	void 아웃박스_저장_실패는_승인과_선적_생성을_함께_롤백한다() throws Exception {
+		long bookingId = createBooking();
+		Long outboxCount = jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class);
+		jdbc.execute("ALTER TABLE outbox_event ADD CONSTRAINT test_reject_outbox CHECK (message_key = '') NOT VALID");
+		try {
+			assertThatThrownBy(() -> approve(OPERATOR, bookingId)).hasStackTraceContaining("test_reject_outbox");
+			mvc.perform(get("/api/bookings/" + bookingId).header("Authorization", bearer(mvc, SHIPPER1)))
+				.andExpect(jsonPath("$.status").value("PENDING"))
+				.andExpect(jsonPath("$.shipment").isEmpty());
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM shipment WHERE booking_id = ?", Long.class, bookingId))
+				.isZero();
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class)).isEqualTo(outboxCount);
+		} finally {
+			jdbc.execute("ALTER TABLE outbox_event DROP CONSTRAINT test_reject_outbox");
+		}
+		approve(OPERATOR, bookingId).andExpect(status().isOk());
+	}
+
+	@Test
+	void 호출자_트랜잭션_없이_견적을_수락할_수_없다() throws Exception {
+		long quoteId = createQuote();
+		CurrentUser shipper = user(SHIPPER1, Role.SHIPPER);
+		assertThatThrownBy(() -> quoteApi.accept(shipper, quoteId)).isInstanceOf(IllegalTransactionStateException.class);
+		mvc.perform(get("/api/quotes/" + quoteId).header("Authorization", bearer(mvc, SHIPPER1)))
+			.andExpect(jsonPath("$.status").value("ISSUED"));
+	}
+
+	@Test
+	void 발급_번호가_기본_자릿수를_초과해도_전체_숫자를_보존한다() throws Exception {
+		Map<String, Long> prior = new LinkedHashMap<>();
+		try {
+			for (var sequence : Map.of("booking_no_seq", 1_000_000L, "shipment_no_seq", 1_000_000L,
+					"carrier_booking_ref_seq", 10_000_000L).entrySet()) {
+				prior.put(sequence.getKey(), jdbc.queryForObject("SELECT nextval(CAST(? AS regclass))", Long.class,
+						sequence.getKey()));
+				jdbc.queryForObject("SELECT setval(CAST(? AS regclass), ?, false)", Long.class, sequence.getKey(),
+						sequence.getValue());
+			}
+			approve(OPERATOR, createBooking()).andExpect(status().isOk())
+				.andExpect(jsonPath("$.bookingNo").value("BK-1000000"))
+				.andExpect(jsonPath("$.shipment.shipmentNo").value("SH-1000000"))
+				.andExpect(jsonPath("$.shipment.carrierBookingRef").value("PLC10000000"));
+		} finally {
+			prior.forEach((name, next) -> jdbc.queryForObject("SELECT setval(CAST(? AS regclass), ?, false)",
+					Long.class, name, next));
+		}
+	}
+
+	@Test
 	void 역할과_소유권에_따라_접근을_제한한다() throws Exception {
 		long pendingId = createBooking();
 		long approvedId = createBooking();
@@ -210,6 +302,49 @@ class BookingApiTests {
 			.andExpect(status().isCreated())
 			.andReturn().getResponse().getContentAsString();
 		return ((Number) JsonPath.read(body, "$.id")).longValue();
+	}
+
+	@Test
+	void 운영자만_출항_전_선적을_취소하고_반복_취소는_같은_결과를_반환한다() throws Exception {
+		String approved = approve(OPERATOR, createBooking()).andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+		int shipmentId = JsonPath.read(approved, "$.shipment.id");
+		String ref = JsonPath.read(approved, "$.shipment.carrierBookingRef");
+		String route = "/api/shipments/" + shipmentId + "/cancel";
+
+		mvc.perform(post(route).header("Authorization", bearer(mvc, SHIPPER1))).andExpect(status().isForbidden());
+		for (int i = 0; i < 2; i++) {
+			mvc.perform(post(route).header("Authorization", bearer(mvc, OPERATOR)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("CANCELLED"))
+				.andExpect(jsonPath("$.delayed").value(false));
+		}
+		mvc.perform(get("/api/shipments/" + shipmentId).header("Authorization", bearer(mvc, SHIPPER1)))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+		assertThat(jdbc.queryForList("""
+				SELECT topic, payload->>'carrierBookingRef' AS ref, payload->>'schemaVersion' AS schema,
+				       payload->>'messageId' = id::text AS id_matches
+				FROM outbox_event WHERE message_key = ? AND payload->>'messageType' = 'SHIPMENT_CANCELLED'""", ref))
+			.singleElement().satisfies(row -> assertThat(row).containsEntry("topic", "carrier.booking.requests")
+				.containsEntry("ref", ref).containsEntry("schema", "1").containsEntry("id_matches", true));
+	}
+
+	@Test
+	void 출항하거나_도착한_선적은_취소할_수_없다() throws Exception {
+		String approved = approve(OPERATOR, createBooking()).andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+		int shipmentId = JsonPath.read(approved, "$.shipment.id");
+		String ref = JsonPath.read(approved, "$.shipment.carrierBookingRef");
+		String operator = bearer(mvc, OPERATOR);
+
+		for (String shipmentStatus : List.of("DEPARTED", "ARRIVED")) {
+			jdbc.update("UPDATE shipment SET status = ? WHERE id = ?", shipmentStatus, shipmentId);
+			mvc.perform(post("/api/shipments/" + shipmentId + "/cancel").header("Authorization", operator))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("SHIPMENT_NOT_CANCELLABLE"));
+		}
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event WHERE message_key = ?", Long.class, ref))
+			.isEqualTo(1);
 	}
 
 	private long createBooking() throws Exception {

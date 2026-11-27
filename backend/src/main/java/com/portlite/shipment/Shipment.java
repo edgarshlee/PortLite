@@ -15,7 +15,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Version;
 import org.hibernate.annotations.Generated;
 
+import com.portlite.common.BusinessException;
 import com.portlite.shipment.ShipmentApi.NewShipment;
+
+import org.springframework.http.HttpStatus;
 
 /** 선적 애그리거트. 상태 전이 규칙은 docs/domain-model.md 5장(선사 이벤트 전이는 M3). */
 @Entity
@@ -83,6 +86,18 @@ class Shipment {
 		shipment.status = ShipmentStatus.BOOKED;
 		shipment.createdAt = now;
 		return shipment;
+	}
+
+	boolean cancel() {
+		if (status == ShipmentStatus.CANCELLED) {
+			return false;
+		}
+		if (status != ShipmentStatus.BOOKED) {
+			throw new BusinessException(HttpStatus.CONFLICT, "SHIPMENT_NOT_CANCELLABLE", "출항 전 선적만 취소할 수 있습니다.");
+		}
+		status = ShipmentStatus.CANCELLED;
+		delayed = false;
+		return true;
 	}
 
 	/** 출항 예정일 00:00 UTC + 운송일수 */
