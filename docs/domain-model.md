@@ -52,8 +52,12 @@ M1 산출물. 견적부터 도착까지 P1 흐름의 애그리거트, 상태 전
 | basis | 수량 |
 |-------|------|
 | `PER_CONTAINER` | 해당 타입 컨테이너 수 |
-| `PER_WM` (LCL) | Revenue Ton = `max(cbm, weightKg / 1000)`, 최소 1 |
-| `PER_BL` | 1 |
+| `PER_WM` (LCL) | Revenue Ton = `max(cbm, weightKg / 1000)`, 최소 1, 소수 셋째 자리 올림 |
+| `PER_BL` | 1 (컨테이너 타입 수와 무관하게 견적당 한 번) |
+
+- 같은 조건의 RateCard가 기간이 겹쳐 여러 건이면 `validFrom`이 가장 늦은 것을 쓴다.
+- 라인 순서: 컨테이너 타입별(요청 순서)로 해상운임 → 출발지 → 공통 → 도착지 부대비용, 마지막에 B/L당 비용.
+- API 응답의 금액은 통화 소수 자릿수에 맞춘 문자열이다(`"9210.00"`, `"620000"`).
 
 - 라인 금액은 통화의 소수 자릿수(USD 2, KRW 0)에 맞춰 HALF_UP으로 반올림한다.
 - 통화는 라인별로 보존한다. 합계는 통화별로 따로 표시하고 환산하지 않는다([ADR-0004](adr/0004-rate-card-and-currency.md)).
@@ -237,14 +241,16 @@ erDiagram
         bigint version
     }
     quote_container {
-        bigint quote_id FK
-        varchar container_type
+        bigint quote_id PK,FK
+        int seq PK "요청 순서"
+        varchar container_type "견적 내 유일"
         int quantity
     }
     quote_line {
-        bigint id PK
-        bigint quote_id FK
+        bigint quote_id PK,FK
+        int line_no PK
         varchar code
+        varchar container_type "컨테이너 단위 라인만"
         varchar basis
         numeric unit_amount
         numeric quantity
