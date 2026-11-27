@@ -1,0 +1,15 @@
+.env
+.claude/settings.local.json
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Build
+build/
+target/
+.gradle/
+node_modules/
+dist/
