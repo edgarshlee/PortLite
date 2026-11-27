@@ -306,7 +306,8 @@ erDiagram
         timestamptz read_at
     }
     outbox_event {
-        uuid id PK
+        uuid id PK "= messageId"
+        bigint seq UK "발행 순서"
         varchar topic
         varchar message_key
         jsonb payload

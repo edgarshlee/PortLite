@@ -18,6 +18,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Version;
 
+import org.springframework.http.HttpStatus;
+
+import com.portlite.common.BusinessException;
 import com.portlite.quote.QuoteCalculator.Cargo;
 import com.portlite.quote.QuoteCalculator.Priced;
 
@@ -88,6 +91,18 @@ class Quote {
 		cargo.containers().forEach((type, quantity) -> quote.containers.add(new QuoteContainer(type, quantity)));
 		quote.lines.addAll(priced.lines());
 		return quote;
+	}
+
+	/** 이미 수락한 견적은 그대로 둔다(멱등). 만료된 미수락 견적은 수락할 수 없다. */
+	void accept(Instant now) {
+		if (status == QuoteStatus.ACCEPTED) {
+			return;
+		}
+		if (displayStatus(now) == QuoteStatus.EXPIRED) {
+			throw new BusinessException(HttpStatus.CONFLICT, "QUOTE_EXPIRED", "유효기간이 지난 견적입니다.");
+		}
+		status = QuoteStatus.ACCEPTED;
+		acceptedAt = now;
 	}
 
 	/** 만료는 저장하지 않고 조회 시각 기준으로 판정한다. */
