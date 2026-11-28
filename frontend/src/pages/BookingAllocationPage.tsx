@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { allocationRows, withLatestStatus } from '../allocation'
+import { allocationRows, currentAllocation, withLatestStatus } from '../allocation'
 import { Link, useParams } from 'react-router'
 import { api, type ApiError, type Booking, type Shipment, type ShipmentStatus } from '../api'
 import { ErrorNote, Icon, Lane, Loading, Milestones, StatusBadge } from '../components'
@@ -15,8 +15,8 @@ export function BookingAllocationPage() {
   const bookings = useApi<Booking[]>('/api/bookings')
   const { data, error, loading } = useApi<BookingAllocations>(`/api/bookings/${id}/allocations`)
   // 저장·잠금으로 바뀐 최신 배정 응답. 카드·운송 열·편집기가 같은 상태를 쓰도록 여기서 들고 있는다
-  const [latest, setLatest] = useState<BookingAllocations | null>(null)
-  const current = latest?.bookingId === data?.bookingId ? latest : data
+  const [latest, setLatest] = useState<{ base: BookingAllocations; value: BookingAllocations } | null>(null)
+  const current = currentAllocation(data, latest)
   const list = bookings.data && current ? withLatestStatus(bookings.data, current) : bookings.data
   const booking = list?.find((b) => String(b.id) === id)
 
@@ -46,7 +46,7 @@ export function BookingAllocationPage() {
         </ul>
       </section>
 
-      {data ? <BookingAllocation key={data.bookingId} initial={data} booking={booking} onChange={setLatest} onLocked={bookings.reload} /> : (
+      {data ? <BookingAllocation key={data.bookingId} initial={data} booking={booking} onChange={(value) => setLatest({ base: data, value })} onLocked={bookings.reload} /> : (
         <section className="pane pane--detail" aria-label="품목 배정">
           {loading && <Loading label="품목 배정을 불러오는 중입니다." />}
           <ErrorNote error={error} />

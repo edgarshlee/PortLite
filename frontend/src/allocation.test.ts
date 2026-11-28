@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeNavPath, allocationRows, withLatestStatus } from './allocation'
+import { activeNavPath, allocationRows, currentAllocation, withLatestStatus } from './allocation'
 import type { Booking } from './api'
 import type { BookingAllocations, PurchaseOrder } from './orders'
 
@@ -76,6 +76,27 @@ describe('withLatestStatus', () => {
     const latest = withLatestStatus(stale, allocation(80, { bookingStatus: 'REJECTED', editable: false }))
     expect(latest.find((b) => b.id === 7)?.status).toBe('REJECTED')
     expect(latest.find((b) => b.id === 9)?.status).toBe('PENDING')
+  })
+})
+
+describe('currentAllocation', () => {
+  it('같은 응답에서 저장한 값이면 저장 결과를 쓴다', () => {
+    const data = allocation(85)
+    const saved = allocation(80)
+    expect(currentAllocation(data, { base: data, value: saved })).toBe(saved)
+  })
+
+  it('다른 부킹에 갔다가 돌아와 새로 받은 응답이 오면 예전 저장 결과(승인 대기)를 버린다', () => {
+    const before = allocation(85, { bookingStatus: 'PENDING' })
+    const stale = { base: before, value: allocation(80, { bookingStatus: 'PENDING' }) }
+    // 다른 세션에서 승인된 뒤 같은 부킹으로 돌아와 다시 받은 응답
+    const refetched = allocation(80, { bookingStatus: 'APPROVED', shipment: { id: 5, shipmentNo: 'SH-5', carrierBookingRef: 'R', status: 'BOOKED' } })
+    expect(currentAllocation(refetched, stale)).toBe(refetched)
+  })
+
+  it('응답을 기다리는 중에는 아무것도 고르지 않는다', () => {
+    const data = allocation(85)
+    expect(currentAllocation(undefined, { base: data, value: data })).toBeUndefined()
   })
 })
 

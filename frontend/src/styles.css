@@ -2216,7 +2216,8 @@ legend {
   .split--allocation {
     height: auto;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'list' 'context' 'detail';
+    /* 작은 화면에서는 지금 편집하는 부킹을 먼저, 다른 부킹 목록은 아래로 */
+    grid-template-areas: 'context' 'detail' 'list';
   }
 
   .split--orders {
@@ -2239,6 +2240,10 @@ legend {
 
   .split--allocation .pane--detail {
     border-top: 0;
+  }
+
+  .split--allocation .pane--list {
+    border-top: 1px solid var(--color-border);
   }
 
   .cards {

@@ -110,15 +110,15 @@ function LineAllocations({ line }: { line: PoLine }) {
       </dl>
       {line.allocations.length === 0 ? <p className="meta">배정된 부킹이 없습니다.</p> : (
         <div className="table-scroll">
-          <table className="table" aria-label={`${line.description} 배정 내역`}>
+          <table className="table table--orders" aria-label={`${line.description} 배정 내역`}>
             <thead>
-              <tr><th scope="col">부킹</th><th scope="col">부킹 상태</th><th scope="col">선적</th><th scope="col" className="num">배정 수량</th></tr>
+              <tr><th scope="col">부킹</th><th scope="col" className="hide-sm">부킹 상태</th><th scope="col">선적</th><th scope="col" className="num">배정 수량</th></tr>
             </thead>
             <tbody>
               {line.allocations.map(({ bookingId, bookingNo, bookingStatus, shipment, quantity }) => (
                 <tr key={bookingId}>
                   <td><Link to={`/bookings/${bookingId}/allocations`}>{bookingNo}</Link></td>
-                  <td><StatusBadge status={bookingStatus} /></td>
+                  <td className="hide-sm"><StatusBadge status={bookingStatus} /></td>
                   <td>{shipment ? <>{shipment.shipmentNo}<div className="meta">{STATUS_LABELS[shipment.status as AnyStatus] ?? shipment.status}</div></> : <span className="meta">선적 대기</span>}</td>
                   <td className="num">{quantity.toLocaleString('ko-KR')}개</td>
                 </tr>
