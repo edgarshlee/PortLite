@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { api, type ApiError, type Booking, type BookingStatus } from '../api'
 import { useAuth } from '../auth'
-import { ErrorNote, Lane, PageHeader, StatusBadge } from '../components'
+import { ErrorNote, Lane, Loading, PageHeader, StatusBadge } from '../components'
 import { formatDateTime, STATUS_LABELS } from '../format'
 import { useApi } from '../hooks'
 
@@ -13,7 +13,7 @@ export function BookingListPage() {
   const isOperator = user?.role === 'OPERATOR'
   const [params, setParams] = useSearchParams()
   const status = params.get('status') as BookingStatus | null
-  const { data: bookings, error, reload } = useApi<Booking[]>(`/api/bookings${status ? `?status=${status}` : ''}`)
+  const { data: bookings, error, loading, reload } = useApi<Booking[]>(`/api/bookings${status ? `?status=${status}` : ''}`)
   const [notice, setNotice] = useState<string | null>((useLocation().state as { notice?: string } | null)?.notice ?? null)
   const [actionError, setActionError] = useState<ApiError | null>(null)
   const [rejecting, setRejecting] = useState<number | null>(null)
@@ -64,6 +64,7 @@ export function BookingListPage() {
         </p>
       )}
       <ErrorNote error={error ?? actionError} />
+      {loading && <Loading label="부킹을 불러오는 중입니다." />}
 
       {bookings?.length === 0 && (
         <p className="empty">

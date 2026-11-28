@@ -14,6 +14,7 @@ import { QuoteDetailPage } from './pages/QuoteDetailPage'
 import { QuoteListPage } from './pages/QuoteListPage'
 import { QuoteNewPage } from './pages/QuoteNewPage'
 import { ShipmentListPage } from './pages/ShipmentListPage'
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles.css'
 
 const router = createBrowserRouter([

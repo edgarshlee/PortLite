@@ -85,7 +85,7 @@ export function OrderNewPage() {
         </fieldset>
         <div className="actions">
           <ErrorNote error={error} />
-          <button className="button button--primary" disabled={busy}>{busy ? '등록 중' : '발주 등록'}</button>
+          <button className="button button--primary" disabled={busy}>{busy ? '등록 중…' : '발주 등록'}</button>
         </div>
       </form>
     </>
