@@ -39,7 +39,7 @@ erDiagram
 |------|--------|-----------|------|
 | PO | `purchase_order` | `po_number`, `shipper_id`, `supplier_name`, `status`, `cargo_ready_date` | 화주 ERP의 발주번호를 그대로 쓴다. 화주별로 유일 |
 | PO 라인 | `po_line` | `po_id`, `line_no`, `sku`, `description`, `quantity` | 발주 수량(정수, 개). 등록 후 바뀌지 않는다 |
-| 배정 | `po_allocation` | `booking_id`, `po_line_id`, `quantity` | "이 부킹에 이 라인을 몇 개 싣는다". (부킹, 라인) 쌍마다 한 행 |
+| 배정 | `po_allocation` | `booking_id`, `po_line_id`, `quantity`, `allocated_by(_role)`, `allocated_at` | "이 부킹에 이 라인을 몇 개 싣는다". (부킹, 라인) 쌍마다 한 행. 마지막 저장자 기록 |
 | 부킹·선적 | 기존 | - | 변경 없음 |
 
 ### 배정을 선적이 아니라 부킹에 거는 이유
@@ -96,8 +96,8 @@ API 응답의 `editable` 필드가 이 표의 결과다. 프론트는 이 값만
 ## 4. 비즈니스 규칙
 
 1. **수량 상한**: 라인마다 `모든 부킹의 배정 합 ≤ 발주 수량`. 위반 시 `409 ALLOCATION_EXCEEDS_ORDER`.
-2. **배정 대상**: 본인 PO의 라인만, PO 상태가 `CARGO_READY`일 때만. 다른 화주의 라인은 존재하지 않는 것처럼 `422 PO_LINE_NOT_FOUND`(존재 여부 비노출). `OPEN`·`CANCELLED` PO의 라인은 `409 PO_NOT_CARGO_READY`.
-3. **부킹 소유**: 본인 부킹에만 배정. 다른 화주 부킹은 `404 BOOKING_NOT_FOUND`(기존 규칙과 같음).
+2. **배정 대상**: **부킹 화주**의 PO 라인만(운영자가 바꿔도 같다 — 화주 A의 부킹에 화주 B의 품목은 못 싣는다), PO 상태가 `CARGO_READY`일 때만. 다른 화주의 라인은 존재하지 않는 것처럼 `422 PO_LINE_NOT_FOUND`(존재 여부 비노출). `OPEN`·`CANCELLED` PO의 라인은 `409 PO_NOT_CARGO_READY`.
+3. **변경 주체**: 화주는 본인 부킹만, 운영자(포워더)는 모든 부킹의 배정을 바꿀 수 있다(실무에서 화주 요청을 받아 포워더가 고치는 일이 잦다). 화주가 다른 화주 부킹을 건드리면 `404 BOOKING_NOT_FOUND`(기존 규칙과 같음).
 4. **교체 방식**: `PUT /api/bookings/{id}/allocations`는 그 부킹의 배정 전체를 요청 내용으로 바꾼다. 빈 배열이면 전부 해제. 같은 요청을 두 번 보내도 결과가 같다(멱등). 상한 계산에서 이 부킹의 기존 배정은 빼고 계산한다.
 5. **통합 조건**: 같은 화주의 PO라면 여러 PO를 한 부킹에 섞을 수 있다. 공급사·발주번호가 달라도 된다.
 6. **취소·거절 시 처리**
@@ -105,7 +105,8 @@ API 응답의 `editable` 필드가 이 표의 결과다. 프론트는 이 값만
    - 선적 취소 → 그 선적의 부킹 배정 삭제(같은 트랜잭션).
    - PO 취소 → 배정이 하나라도 있으면 거부. 먼저 부킹에서 배정을 빼야 한다.
    - 출항 이후 → 배정 고정(변경·해제 불가).
-7. **조회 권한**: 화주는 본인 PO·배정만, 운영자는 전체 조회. 등록·출고 확정·취소·배정 변경은 화주만([열린 질문 2](#9-열린-질문)).
+7. **권한 요약**: 화주는 본인 PO·배정만 조회, 운영자는 전체 조회. PO 등록·출고 확정·취소는 화주만, 배정 변경은 화주(본인 부킹)와 운영자(전체).
+8. **변경자 기록(최소)**: 배정 행에 `allocated_by`(사용자 id), `allocated_by_role`, `allocated_at`을 남긴다. `PUT`은 그 부킹의 행을 지우고 다시 넣으므로 의미는 "이 부킹 배정을 마지막으로 저장한 사람·시각"이다. 응답의 `updatedBy`·`updatedByRole`·`updatedAt`으로 화면에 "운영자가 11/28 변경"처럼 보여준다. 변경 이력(누가 언제 무엇을 바꿨는지 전부)은 남기지 않는다.
 
 ### 동시성
 | 겹치는 작업 | 위험 | 방어 |
@@ -188,6 +189,10 @@ CREATE TABLE po_allocation (
     booking_id BIGINT NOT NULL REFERENCES booking (id),
     po_line_id BIGINT NOT NULL REFERENCES po_line (id),
     quantity   INT    NOT NULL CHECK (quantity > 0),
+    -- 이 부킹 배정을 마지막으로 저장한 사람(PUT이 부킹 단위로 행을 다시 쓰므로 부킹 내 모든 행이 같다)
+    allocated_by      BIGINT      NOT NULL REFERENCES users (id),
+    allocated_by_role VARCHAR(10) NOT NULL CHECK (allocated_by_role IN ('SHIPPER', 'OPERATOR')),
+    allocated_at      TIMESTAMPTZ NOT NULL,
     PRIMARY KEY (booking_id, po_line_id)
 );
 -- 라인별 배정 합계 계산용
@@ -208,7 +213,7 @@ CREATE INDEX po_allocation_line_idx ON po_allocation (po_line_id);
 |---|------|-----------|
 | B0 | `frontend/src/orders.ts` 생성(api.md 7장 그대로) | 프론트가 import 가능 |
 | B1 | V8 마이그레이션, order 엔티티·리포지토리, PO 등록·조회·출고 확정·취소 API | `PurchaseOrderApiTests`: 등록·중복 번호 409·타 화주 404·출고 확정·취소 |
-| B2 | `BookingApi`·`ShipmentApi` 잠금 메서드, 배정 교체·조회 API | `AllocationApiTests`: 분할(1라인→2부킹), 통합(2PO→1부킹), 초과 409, `OPEN` PO 409, 교체 멱등, 출항 후 409 |
+| B2 | `BookingApi`·`ShipmentApi` 잠금 메서드, 배정 교체·조회 API | `AllocationApiTests`: 분할(1라인→2부킹), 통합(2PO→1부킹), 초과 409, `OPEN` PO 409, 교체 멱등, 출항 후 409, 운영자 변경 200 + `updatedByRole=OPERATOR`, 운영자가 다른 화주 라인을 섞으면 422 |
 | B3 | `BookingRejected`·`ShipmentCancelled` 이벤트와 배정 해제, PO 취소 차단 | 거절·취소 후 잔량 복귀, 배정 있는 PO 취소 409 |
 | B4 | 동시성 테스트 | 잔량 100 라인에 60·60 동시 배정 → 하나 200, 하나 409, 합계 60. 배정 ↔ 거절 동시 실행 후 고아 배정 0건 |
 | B5 | V9 데모 시드, `domain-model.md` 갱신 | `ModularityTests` 포함 전체 테스트 통과 |
@@ -223,7 +228,7 @@ CREATE INDEX po_allocation_line_idx ON po_allocation (po_line_id);
 | F2 | 화주: PO 목록(`/orders`), PO 등록(`/orders/new`, 라인 동적 추가) | 상태 배지, 라인별 발주/배정/잔량 표시 |
 | F3 | 화주: PO 상세 — 출고 확정(날짜), 취소, 라인별 배정 내역(부킹·선적 번호, 상태) | 409 에러 메시지(`detail`) 표시 |
 | F4 | 화주: 부킹 목록에서 "품목 배정" → 배정 편집 화면. `CARGO_READY` PO 라인 목록에서 수량 입력, 저장 시 PUT | `editable=false`면 읽기 전용, 잔량 초과 입력은 화면에서 먼저 막고 서버 409도 표시 |
-| F5 | 운영자: PO 목록 조회(읽기 전용), 부킹 목록에서 배정 내역 보기 | 승인 판단에 쓸 품목 확인 |
+| F5 | 운영자: PO 목록 조회(읽기 전용), 부킹 목록에서 F4와 같은 배정 편집 화면 사용 | 배정 가능 라인은 `GET /api/purchase-orders?status=CARGO_READY` 결과 중 **부킹의 `shipperId`와 같은 PO만** 보여준다. 변경자(`updatedByRole`) 표시 |
 | F6 | mock → 실제 API 전환, `ApiError.code`로 분기 | B1~B3 완료 후 |
 
 `STATUS_LABELS`(format.ts)에 `OPEN: 발주`, `CARGO_READY: 출고 확정`을 추가한다(`CANCELLED`는 기존 라벨 재사용).
@@ -239,7 +244,7 @@ flowchart LR
     B3 --> F6
 ```
 
-1. 이 문서와 api.md를 오너가 확정한다(열린 질문 답 포함).
+1. 이 문서와 api.md를 오너가 확정한다(2026-11-28 완료).
 2. B0으로 계약 파일을 먼저 커밋한다. 이후 백엔드·프론트는 병렬.
 3. 백엔드 B1 → B5 순서. 단계마다 테스트 통과 후 커밋.
 4. 프론트는 mock으로 F1~F5, B3 완료 후 F6 실연동.
@@ -247,12 +252,12 @@ flowchart LR
 
 ## 9. 열린 질문
 
-기본값으로 진행하되, 오너가 다르게 정하면 계획을 바꾼다.
+2026-11-28 오너 확정. 2번만 기본값에서 바꿨다.
 
-| # | 질문 | 기본값 |
+| # | 질문 | 결정 |
 |---|------|--------|
 | 1 | 공급사(SUPPLIER) 역할을 만들어 공급사가 직접 출고 확정하게 할까? | 만들지 않음. 화주가 대행 입력 |
-| 2 | 운영자(포워더)도 배정을 바꿀 수 있어야 할까? 실무에서는 포워더가 혼재를 짜기도 한다 | 화주만 변경, 운영자는 조회 |
+| 2 | 운영자(포워더)도 배정을 바꿀 수 있어야 할까? 실무에서는 포워더가 혼재를 짜기도 한다 | **변경: 운영자도 배정 변경 가능.** 변경자·역할·시각만 최소 기록(4장 8번) |
 | 3 | PO에 출발·도착항을 넣고 부킹 구간과 일치하는지 검증할까? | 넣지 않음 |
 | 4 | 배정 해제 시 행을 삭제할까, 이력으로 남길까? | 삭제(배정은 계획이므로) |
 | 5 | 출고 확정을 PO 단위 날짜 하나로 할까, 라인별 준비 수량까지 받을까? | PO 단위 날짜 |

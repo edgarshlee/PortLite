@@ -26,7 +26,7 @@
 | POST | `/api/purchase-orders/{id}/cargo-ready` | SHIPPER | 출고 확정 / 출고일 변경 |
 | POST | `/api/purchase-orders/{id}/cancel` | SHIPPER | PO 취소 |
 | GET | `/api/bookings/{id}/allocations` | 둘 다 | 부킹에 배정된 품목 |
-| PUT | `/api/bookings/{id}/allocations` | SHIPPER | 부킹 배정 전체 교체 |
+| PUT | `/api/bookings/{id}/allocations` | 둘 다 | 부킹 배정 전체 교체(화주는 본인 부킹, 운영자는 전체) |
 
 부킹 거절(`POST /api/bookings/{id}/reject`)과 선적 취소(`POST /api/shipments/{id}/cancel`)는 기존 API 그대로이며, 성공하면 **그 부킹의 배정이 자동 해제**된다. 응답 형식은 바뀌지 않는다.
 
@@ -58,7 +58,7 @@
 | 400 | (없음) | 입력 형식 오류 |
 | 400 | `DUPLICATE_PO_LINE` | 배정 요청에 같은 `poLineId`가 두 번 |
 | 401 | (없음) | 토큰 없음·만료 |
-| 403 | (없음) | 역할 불일치(예: 운영자가 PO 등록) |
+| 403 | (없음) | 역할 불일치(예: 운영자가 PO 등록·출고 확정·취소) |
 | 404 | `PO_NOT_FOUND` | PO 없음 또는 다른 화주의 PO |
 | 404 | `BOOKING_NOT_FOUND` | 부킹 없음 또는 다른 화주의 부킹 |
 | 409 | `PO_NUMBER_DUPLICATE` | 본인 PO 중 같은 발주번호가 이미 있음 |
@@ -215,6 +215,9 @@
   "bookingStatus": "APPROVED",
   "shipment": { "id": 5, "shipmentNo": "SH-000005", "carrierBookingRef": "PLC0000005", "status": "BOOKED" },
   "editable": true,
+  "updatedBy": 3,
+  "updatedByRole": "OPERATOR",
+  "updatedAt": "2026-11-28T05:10:00Z",
   "lines": [
     {
       "poLineId": 31,
@@ -243,11 +246,14 @@
 | 필드 | 설명 |
 |------|------|
 | `editable` | 배정을 바꿀 수 있으면 `true`. 부킹 `PENDING`이거나, `APPROVED`이면서 선적 `BOOKED`일 때만 |
+| `updatedBy`, `updatedByRole`, `updatedAt` | 이 부킹 배정을 마지막으로 저장한 사용자 id·역할·시각. 배정이 없으면(`lines: []`) 셋 다 `null`. 이력은 제공하지 않는다 |
 | `lines[]` | `poId`, `lineNo` 오름차순. `quantity`는 **이 부킹에 배정한** 수량 |
 
 에러 `404 BOOKING_NOT_FOUND`
 
-### 교체 `PUT /api/bookings/{id}/allocations` · SHIPPER
+### 교체 `PUT /api/bookings/{id}/allocations` · SHIPPER, OPERATOR
+
+화주는 본인 부킹, 운영자는 모든 부킹을 바꿀 수 있다. 어느 쪽이든 실을 수 있는 품목은 **부킹 화주의 PO 라인**뿐이다.
 
 이 부킹의 배정 **전체를** 요청 내용으로 바꾼다. 목록에 없는 기존 배정은 해제된다. 빈 배열이면 전부 해제.
 
@@ -267,10 +273,10 @@
 | `lines[].quantity` | 1 이상 |
 
 검증 순서(먼저 걸린 에러 하나를 돌려준다):
-1. 부킹 존재·소유 → `404 BOOKING_NOT_FOUND`
+1. 부킹 존재, 화주면 본인 부킹 → `404 BOOKING_NOT_FOUND`
 2. 배정 가능 구간(`editable`) → `409 ALLOCATION_LOCKED`
 3. `poLineId` 중복 → `400 DUPLICATE_PO_LINE`
-4. 라인 존재·소유 → `422 PO_LINE_NOT_FOUND`
+4. 라인 존재, 라인의 PO 화주 = 부킹 화주 → `422 PO_LINE_NOT_FOUND`
 5. PO 상태 `CARGO_READY` → `409 PO_NOT_CARGO_READY`
 6. 라인별 `다른 부킹 배정 합 + 요청 수량 ≤ 발주 수량` → `409 ALLOCATION_EXCEEDS_ORDER`
 
@@ -290,7 +296,7 @@
 **백엔드만 수정한다.** 프론트는 import만 한다. 백엔드 계획 B0 단계에서 아래 내용 그대로 생성한다.
 
 ```ts
-import type { BookingStatus, ShipmentRef } from './api'
+import type { BookingStatus, Role, ShipmentRef } from './api'
 
 export type PurchaseOrderStatus = 'OPEN' | 'CARGO_READY' | 'CANCELLED'
 
@@ -353,6 +359,10 @@ export interface BookingAllocations {
   bookingStatus: BookingStatus
   shipment: ShipmentRef | null
   editable: boolean
+  /** 마지막 저장자. 배정이 없으면 null */
+  updatedBy: number | null
+  updatedByRole: Role | null
+  updatedAt: string | null
   lines: AllocatedLine[]
 }
 
@@ -390,4 +400,6 @@ export type OrderErrorCode =
 | 7 | 부킹 9에 라인 31 × 30 | `200` (분할, 잔량 10) |
 | 8 | PO-2026-0012 취소 | `409 PO_HAS_ALLOCATIONS` |
 | 9 | 운영자가 부킹 9 거절 | 라인 31 배정 90 → 60, 잔량 40 |
+| 9-1 | 운영자가 부킹 7의 라인 40을 500 → 400으로 PUT | `200`, `updatedByRole: "OPERATOR"` |
+| 9-2 | 운영자가 부킹 7(화주 1)에 화주 2의 라인을 넣음 | `422 PO_LINE_NOT_FOUND` |
 | 10 | 부킹 7의 선적 출항 후 배정 변경 | `409 ALLOCATION_LOCKED`, 조회 시 `editable: false` |
