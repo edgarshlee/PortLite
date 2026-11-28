@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import type { Booking, Quote, Shipment } from '../api'
 import { useAuth } from '../auth'
-import { ErrorNote, Lane, Milestones, PageHeader, StatusBadge } from '../components'
+import { ErrorNote, Lane, Loading, Milestones, PageHeader, StatusBadge } from '../components'
 import { formatAmount, formatDateTime } from '../format'
 import { useApi } from '../hooks'
 import { EXPIRING_WINDOW_HOURS, summarize, timeLeft, type Overview } from '../overview'
@@ -15,7 +15,7 @@ export function OverviewPage() {
   const error = quotes.error ?? bookings.error ?? shipments.error
 
   if (error) return <ErrorNote error={error} />
-  if (!quotes.data || !bookings.data || !shipments.data) return <p className="meta">개요를 불러오는 중입니다.</p>
+  if (!quotes.data || !bookings.data || !shipments.data) return <Loading label="개요를 불러오는 중입니다." rows={4} />
 
   const overview = summarize(quotes.data, bookings.data, shipments.data)
   const isOperator = user?.role === 'OPERATOR'

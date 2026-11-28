@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 B · 발주 목록</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><i></i>PortLite</div>
+  <nav class="nav" aria-label="주 메뉴">
+    <a href="#">개요</a>
+    <a href="#" aria-current="page">발주</a>
+    <a href="allocation.html">부킹</a>
+    <a href="#">선적</a>
+    <a href="#">견적</a>
+  </nav>
+  <div class="user"><kbd>/</kbd> 검색 <span>김운영 · 운영자</span></div>
+</header>
+
+<main class="content">
+  <div class="page-head">
+    <div>
+      <div class="label">PURCHASE ORDERS</div>
+      <h1>전체 발주</h1>
+    </div>
+    <div class="filters" role="group" aria-label="상태별 보기">
+      <button aria-pressed="true">전체 7</button>
+      <button aria-pressed="false">발주 2</button>
+      <button aria-pressed="false">출고 확정 4</button>
+      <button aria-pressed="false">취소됨 1</button>
+    </div>
+  </div>
+
+  <div class="split">
+    <table aria-label="발주 목록">
+      <thead><tr><th>PO</th><th>공급사</th><th>항로</th><th>상태</th><th>출고 가능일</th><th class="num">수량</th><th class="num">잔량</th></tr></thead>
+      <tbody>
+        <tr><td><a class="po" href="#">PO-2026-0016</a></td><td>Suzhou Components</td><td class="lane">CNSHA<b>→</b>USLAX</td><td><span class="badge badge--ready">출고 확정</span></td><td class="mono">2026-12-05</td><td class="num">240</td><td class="num">240</td></tr>
+        <tr><td><a class="po" href="#">PO-2026-0014</a></td><td>Ningbo Home Goods</td><td class="lane">CNNGB<b>→</b>USLAX</td><td><span class="badge badge--ready">출고 확정</span></td><td class="mono">2026-12-05</td><td class="num">500</td><td class="num">0</td></tr>
+        <tr><td><a class="po" href="#">PO-2026-0013</a></td><td>Busan Packaging</td><td class="lane">KRPUS<b>→</b>USLAX</td><td><span class="badge badge--open">발주</span></td><td class="muted">미정</td><td class="num">200</td><td class="num">200</td></tr>
+        <tr aria-selected="true"><td><a class="po" href="#">PO-2026-0012</a></td><td>Shenzhen Bright Electronics</td><td class="lane">CNSZX<b>→</b>USLAX</td><td><span class="badge badge--ready">출고 확정</span></td><td class="mono">2026-12-05</td><td class="num">400</td><td class="num">310</td></tr>
+        <tr><td><a class="po" href="#">PO-2026-0011</a></td><td>Qingdao Textile</td><td class="lane">CNTAO<b>→</b>USSEA</td><td><span class="badge badge--cancelled">취소됨</span></td><td class="muted">—</td><td class="num">150</td><td class="num muted">—</td></tr>
+        <tr><td><a class="po" href="#">PO-2026-0010</a></td><td>Saigon Timber Works</td><td class="lane">VNSGN<b>→</b>USLGB</td><td><span class="badge badge--ready">출고 확정</span></td><td class="mono">2026-11-30</td><td class="num">80</td><td class="num">0</td></tr>
+        <tr><td><a class="po" href="#">PO-2026-0009</a></td><td>Kaohsiung Tools</td><td class="lane">TWKHH<b>→</b>USOAK</td><td><span class="badge badge--open">발주</span></td><td class="muted">미정</td><td class="num">600</td><td class="num">600</td></tr>
+      </tbody>
+    </table>
+
+    <aside class="sheet" aria-label="선택한 발주">
+      <div class="sheet-head">
+        <div class="label">선택한 발주</div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="po">PO-2026-0012</span><span class="badge badge--ready">출고 확정</span></div>
+        <div class="muted">Shenzhen Bright Electronics · 화주 #1 대한리빙</div>
+      </div>
+      <dl class="grid2" style="margin:0">
+        <div><dt class="label">항로</dt><dd class="lane">CNSZX<b>→</b>USLAX</dd></div>
+        <div><dt class="label">출고 가능일</dt><dd class="mono">2026-12-05</dd></div>
+        <div><dt class="label">발주 수량</dt><dd class="mono">400</dd></div>
+        <div><dt class="label">잔량</dt><dd class="mono">310</dd></div>
+      </dl>
+      <h3>품목</h3>
+      <table aria-label="PO-2026-0012 품목">
+        <thead><tr><th>SKU · 품목</th><th class="num">수량</th><th class="num">배정</th><th class="num">잔량</th></tr></thead>
+        <tbody>
+          <tr><td><span class="mono">LED-40W</span> LED 패널 40W</td><td class="num">100</td><td class="num">90</td><td class="num">10</td></tr>
+          <tr class="alloc-row"><td>&nbsp;&nbsp;↳ <span class="mono">BK-000007</span> · 선적 예약</td><td></td><td class="num">60</td><td></td></tr>
+          <tr class="alloc-row"><td>&nbsp;&nbsp;↳ <span class="mono">BK-000009</span> · 승인 대기</td><td></td><td class="num">30</td><td></td></tr>
+          <tr><td><span class="mono">DRV-01</span> LED 드라이버</td><td class="num">300</td><td class="num">0</td><td class="num">300</td></tr>
+        </tbody>
+      </table>
+      <div class="actions"><a class="btn" href="#">발주 상세</a><a class="btn btn--primary" href="allocation.html">부킹에 배정</a></div>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

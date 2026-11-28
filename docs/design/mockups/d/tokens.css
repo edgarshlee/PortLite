@@ -1,0 +1,60 @@
+/* 시안 D · Cargo Desk — 차콜 사이드바 + 흰 캔버스 + 노랑 강조 하나 + 검정 기본 버튼. 목록 | 상세 | 지도 3단 분할. */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+
+:root {
+  /* color */
+  --color-bg: #f4f4f2;            /* 앱 바깥 틀 */
+  --color-surface: #ffffff;
+  --color-surface-muted: #f7f7f5;
+  --color-border: #e8e8e4;
+  --color-border-strong: #d4d4cf;
+  --color-text: #141414;
+  --color-text-muted: #6b6b66;
+  --color-text-subtle: #6f6f69;   /* 흰 5.0:1, 옅은 회색 위 4.7:1 */
+  --color-nav-bg: #1b1b1b;
+  --color-nav-item-active: #2a2a2a;
+  --color-nav-text: #c9c9c4;
+  --color-nav-active: #ffd233;    /* 차콜 위 노랑 글자 9.9:1 */
+  --color-accent: #ffd233;        /* 배경 전용. 위 글자는 항상 --color-on-accent */
+  --color-on-accent: #141414;     /* 노랑 위 검정 12.7:1 (AA 4.5:1 충족) */
+  --color-primary: #141414;       /* 기본 버튼 = 검정 */
+  --color-on-primary: #ffffff;
+  --color-track: #2f7cf6;         /* 마일스톤 점·지도 항로 */
+  --color-focus: #2f7cf6;
+
+  /* status: 흰 바탕 + 테두리 알약. 글자색은 흰 배경 대비 4.5:1 이상 */
+  --status-transit-fg: #1a62d6;   --status-transit-border: #9cc0fb;   /* 운송 중 5.6:1 */
+  --status-done-fg: #0f7a52;      --status-done-border: #8fd3b6;      /* 출고 확정·도착 5.3:1 */
+  --status-upcoming-fg: #7a5600;  --status-upcoming-border: #f2cf5b;  /* 선적 예약·승인 대기 6.6:1, 노랑 글자 대신 짙은 황토 */
+  --status-neutral-fg: #55554f;   --status-neutral-border: #d4d4cf;   /* 발주 */
+  --status-cancelled-fg: #b42318; --status-cancelled-border: #f3b3ac;
+  --color-danger: #c4320a;
+
+  /* type */
+  --font-sans: "Pretendard", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 24px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --leading: 1.5;
+
+  /* space & shape: 넉넉한 라운드와 여백 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 28px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --row-height: 52px;
+  --sidebar-width: 236px;
+  --shadow-card: 0 1px 2px rgba(20, 20, 20, .05);
+  --shadow-float: 0 8px 24px rgba(20, 20, 20, .10);
+}

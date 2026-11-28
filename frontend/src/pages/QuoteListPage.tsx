@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
 import type { Quote } from '../api'
 import { useAuth } from '../auth'
-import { ErrorNote, Lane, PageHeader, StatusBadge } from '../components'
+import { ErrorNote, Lane, Loading, PageHeader, StatusBadge } from '../components'
 import { cargoSummary, formatAmount, formatDateTime } from '../format'
 import { useApi } from '../hooks'
 
 export function QuoteListPage() {
   const { user } = useAuth()
-  const { data: quotes, error } = useApi<Quote[]>('/api/quotes')
+  const { data: quotes, error, loading } = useApi<Quote[]>('/api/quotes')
   const isShipper = user?.role === 'SHIPPER'
 
   return (
@@ -20,6 +20,7 @@ export function QuoteListPage() {
         )}
       </PageHeader>
       <ErrorNote error={error} />
+      {loading && <Loading label="견적을 불러오는 중입니다." />}
       {quotes?.length === 0 && (
         <p className="empty">
           아직 받은 견적이 없습니다. {isShipper && <Link to="/quotes/new">출발항과 도착항을 골라 첫 견적을 받아 보세요.</Link>}

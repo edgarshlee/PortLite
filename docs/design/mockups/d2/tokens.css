@@ -1,0 +1,158 @@
+/* PortLite 디자인 토큰 · 시안 D v2 (Cargo Desk)
+   규칙 요약은 DESIGN.md. 화면 CSS(app.css)는 이 파일의 시맨틱 토큰만 쓴다. 원시 팔레트(--gray-*, --yellow-* …)를 화면에서 직접 쓰지 않는다. */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+
+:root {
+  color-scheme: light;
+
+  /* ── 1. 원시 팔레트 (참조용, 화면 CSS에서 직접 쓰지 않음) ── */
+  --gray-0: #ffffff;
+  --gray-25: #fafaf8;
+  --gray-50: #f5f5f2;
+  --gray-100: #ededea;
+  --gray-200: #e3e3df;
+  --gray-300: #cfcfca;
+  --gray-500: #6b6b66;
+  --gray-600: #57574f;
+  --gray-900: #141414;
+  --charcoal-900: #1b1b1b;
+  --charcoal-800: #242424;
+  --charcoal-700: #2c2c2c;
+  --charcoal-300: #a3a39d;
+  --yellow-400: #ffd233;
+  --yellow-100: #fff3c4;
+  --yellow-50: #fffaeb;
+  --blue-600: #1a62d6;
+  --blue-500: #2f7cf6;
+  --blue-100: #e3edfe;
+  --green-700: #0f7a52;
+  --green-100: #e2f5ec;
+  --ochre-700: #7a5600;
+  --ochre-100: #fdf3d6;
+  --red-700: #b42318;
+  --red-600: #c4320a;
+  --red-50: #fdf0ec;
+
+  /* ── 2. 시맨틱 색 ── */
+  /* 면 */
+  --color-frame: var(--charcoal-900);        /* 앱 바깥 틀 = 사이드바 */
+  --color-surface: var(--gray-0);            /* 캔버스·카드·입력 */
+  --color-surface-sunken: var(--gray-50);    /* 목록 열·표 머리·요약 상자 */
+  --color-surface-hover: var(--gray-25);     /* 행·카드 hover */
+  --color-surface-selected: var(--yellow-50);/* 선택된 행·카드 */
+  --color-skeleton: var(--gray-100);
+  --color-text-selection: var(--yellow-100); /* ::selection */
+  --color-map-water: #eaf1f6;
+  --color-map-land: #dfe3dc;
+  --color-map-grid: #d9e4ec;
+
+  /* 선 */
+  --color-border: var(--gray-200);
+  --color-border-strong: var(--gray-300);    /* 입력 테두리, 미완료 점선 */
+  --color-border-selected: var(--gray-900);  /* 선택된 카드 테두리 */
+  --color-border-hover: var(--gray-500);     /* 입력·버튼 hover 테두리 */
+
+  /* 글자: 흰 바탕 기준 대비 */
+  --color-text: var(--gray-900);             /* 18.4:1 */
+  --color-text-secondary: var(--gray-600);   /* 7.3:1  메타·설명 */
+  --color-text-tertiary: var(--gray-500);    /* 5.4:1, sunken 위 4.9:1  열 제목·캡션 */
+  --color-text-disabled: var(--gray-500);
+
+  /* 사이드바(차콜) 위 */
+  --color-nav-text: #d6d6d1;                 /* 11.8:1 */
+  --color-nav-text-strong: var(--gray-0);    /* 이름·브랜드 */
+  --color-nav-text-secondary: var(--charcoal-300); /* 선택 항목(#2c2c2c) 위 5.5:1 */
+  --color-nav-hover: var(--charcoal-800);
+  --color-nav-selected: var(--charcoal-700);
+  --color-nav-selected-text: var(--yellow-400); /* 9.7:1 */
+  --color-nav-divider: var(--charcoal-700);
+
+  /* 강조: 노랑은 "지금 보고 있는 것"과 "처리할 것 개수"에만. 노랑 위 글자는 항상 --color-on-accent */
+  --color-accent: var(--yellow-400);
+  --color-on-accent: var(--gray-900);        /* 12.7:1 */
+
+  /* 동작 */
+  --color-primary: var(--gray-900);          /* 기본 버튼 = 검정 */
+  --color-primary-hover: #2e2e2e;
+  --color-on-primary: var(--gray-0);
+  --color-on-primary-success: #7fe0b5;      /* 검정 토스트 위 성공 아이콘 */
+  --color-focus: var(--blue-500);            /* 흰 바탕 3.9:1, 차콜 위 4.4:1 (비텍스트 3:1 충족). 글자색으로 쓰지 않음 */
+  --color-link: var(--blue-600);
+
+  /* 운송 진행(마일스톤·항로) */
+  --color-track: var(--blue-500);            /* 점·선 전용. 진행 관련 글자는 --status-info-fg */
+  --color-track-halo: var(--blue-100);
+
+  /* 상태: fg 글자(흰 바탕 4.5:1 이상) / bg 옅은 바탕(경고 상자 등) / border 알약 테두리 */
+  --status-info-fg: var(--blue-600);    --status-info-bg: var(--blue-100);    --status-info-border: #9cc0fb;     /* 운송 중 5.6:1 */
+  --status-success-fg: var(--green-700); --status-success-bg: var(--green-100); --status-success-border: #8fd3b6; /* 출고 확정·도착 5.3:1 */
+  --status-warning-fg: var(--ochre-700); --status-warning-bg: var(--ochre-100); --status-warning-border: #f2cf5b; /* 선적 예약·대기·마감 임박 6.6:1 */
+  --status-neutral-fg: var(--gray-600);  --status-neutral-bg: var(--gray-50);   --status-neutral-border: var(--gray-300); /* 발주 */
+  --status-danger-fg: var(--red-700);    --status-danger-bg: var(--red-50);     --status-danger-border: #f3b3ac;  /* 취소·오류 6.6:1 */
+  --status-danger-strong: #8f1c13;      /* 위험 버튼 hover */
+  --color-danger: var(--red-600);       /* 오류 입력 테두리·오류 글자 5.5:1 (오류 바탕 위 5.0:1) */
+
+  /* ── 3. 타이포 (비율 약 1.15, 고정 px. 업무 화면이라 유동 크기 안 씀) ── */
+  --font-sans: "Pretendard", system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  --text-caption: 12px;  --leading-caption: 16px;  /* 열 제목, 배지, 보조 메타 */
+  --text-label: 13px;    --leading-label: 18px;    /* 메타 줄, 필터, 도움말 */
+  --text-body: 14px;     --leading-body: 20px;     /* 본문, 표 셀, 버튼, 입력 */
+  --text-title-sm: 16px; --leading-title-sm: 24px; /* 카드 제목, 열 소제목 h3 */
+  --text-title: 20px;    --leading-title: 28px;    /* 상세 패널 제목 h2 */
+  --text-display: 24px;  --leading-display: 32px;  /* 화면 제목 h1 (화면당 하나) */
+  --text-figure: 36px;   /* 개요 숫자, 로그인 항로 */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --tracking-tight: -0.02em;                 /* 20px 이상 제목에만 */
+
+  /* ── 4. 간격 (4px 기반) ── */
+  --space-half: 2px;     /* 세그먼트 안 간격 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-16: 64px;
+
+  /* ── 5. 크기 ── */
+  --control-sm: 32px;    /* 필터·탭 안 버튼, 표 안 입력 */
+  --control-md: 40px;    /* 기본 버튼·검색 */
+  --row-height: 52px;
+  --icon-sm: 16px;
+  --icon-md: 18px;
+  --sidebar-width: 232px;
+  --sidebar-rail: 72px;
+  --col-list: 300px;     /* 목록 열 */
+  --col-context: 340px;  /* 운송 맥락 열 */
+  --col-detail-side: 400px; /* 발주 상세 패널 */
+
+  /* ── 6. 라운드 ── */
+  --radius-xs: 4px;      /* 배지 안 숫자, 스켈레톤 줄 */
+  --radius-inner: 6px;   /* 세그먼트 안 버튼 */
+  --radius-sm: 8px;      /* 버튼·입력·탭 */
+  --radius-md: 12px;     /* 카드·요약 상자·지도 */
+  --radius-lg: 16px;     /* 캔버스 */
+  --radius-pill: 999px;  /* 상태 배지만 */
+
+  /* ── 7. 그림자 (높이는 테두리 또는 그림자 하나만) ── */
+  --shadow-sm: 0 1px 2px rgba(20, 20, 20, .06);              /* 카드 hover, 세그먼트 안 선택 */
+  --shadow-md: 0 4px 12px rgba(20, 20, 20, .08);             /* 지도 위 떠 있는 컨트롤 */
+  --shadow-lg: 0 12px 32px rgba(20, 20, 20, .16);            /* 드로어·토스트 */
+  --ring-focus: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-focus);
+
+  /* ── 8. 모션 (상태 전달용만. 장식 애니메이션 없음) ── */
+  --duration-fast: 120ms;   /* hover, press */
+  --duration-base: 180ms;   /* 선택, 탭 전환, 입력 테두리 */
+  --duration-slow: 240ms;   /* 드로어, 토스트 */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; --duration-slow: 0ms; }
+}

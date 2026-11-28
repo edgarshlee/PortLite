@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { api, type ApiError } from '../api'
 import { useAuth } from '../auth'
-import { ErrorNote, PageHeader, StatusBadge } from '../components'
+import { ErrorNote, Loading, PageHeader, StatusBadge } from '../components'
 import { formatDateTime, STATUS_LABELS, type AnyStatus } from '../format'
 import { useApi } from '../hooks'
 import type { CargoReadyRequest, PoLine, PurchaseOrder } from '../orders'
@@ -15,7 +15,7 @@ export function OrderDetailPage() {
   return (
     <>
       <PageHeader title="발주 상세"><Link className="button button--quiet" to="/orders">발주 목록</Link></PageHeader>
-      {loading && <p className="empty" role="status">발주를 불러오는 중입니다.</p>}
+      {loading && <Loading label="발주를 불러오는 중입니다." />}
       <ErrorNote error={error} />
     </>
   )

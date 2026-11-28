@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, type ApiError, type Booking, type Quote } from '../api'
 import { useAuth } from '../auth'
-import { ErrorNote, Lane, PageHeader, StatusBadge } from '../components'
+import { ErrorNote, Lane, Loading, PageHeader, StatusBadge } from '../components'
 import { addDays, basisLabel, cargoSummary, chargeLabel, formatAmount, formatDateTime, modeLabel } from '../format'
 import { useApi } from '../hooks'
 
@@ -15,7 +15,7 @@ export function QuoteDetailPage() {
   const [busy, setBusy] = useState(false)
 
   if (error) return <ErrorNote error={error} />
-  if (!quote) return <p className="meta">견적을 불러오는 중입니다.</p>
+  if (!quote) return <Loading label="견적을 불러오는 중입니다." />
 
   async function requestBooking() {
     setBusy(true)

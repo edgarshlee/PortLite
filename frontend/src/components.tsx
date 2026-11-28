@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { useState, type ReactNode } from 'react'
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
+import { activeNavPath } from './allocation'
 import type { ApiError, Role, ShipmentStatus } from './api'
 import { useAuth } from './auth'
 import { STATUS_LABELS, type AnyStatus } from './format'
@@ -40,13 +41,13 @@ const STOPS: { key: ShipmentStatus; label: string }[] = [
   { key: 'ARRIVED', label: '도착' },
 ]
 
-/** 선적 진행선. 지나온 구간은 진하게, 지금 향하고 있는 구간 하나만 신호 주황으로 그린다. */
-export function Milestones({ status, delayed }: { status: ShipmentStatus; delayed?: boolean }) {
+/** 선적 진행선. 지나온 구간은 파란 실선, 남은 구간은 점선, 다음 단계는 빈 원으로 그린다. */
+export function Milestones({ status, delayed, vertical }: { status: ShipmentStatus; delayed?: boolean; vertical?: boolean }) {
   if (status === 'CANCELLED') return <StatusBadge status="CANCELLED" />
   const reached = STOPS.findIndex((stop) => stop.key === status)
   return (
     <div className="milestones-wrap">
-      <ol className="milestones" aria-label={`진행 상황: ${STATUS_LABELS[status]}`}>
+      <ol className={`milestones${vertical ? ' milestones--vertical' : ''}`} aria-label={`진행 상황: ${STATUS_LABELS[status]}`}>
         {STOPS.map((stop, index) => (
           <li key={stop.key} data-state={index <= reached ? 'done' : index === reached + 1 ? 'next' : 'todo'}>
             {stop.label}
@@ -62,8 +63,43 @@ export function ErrorNote({ error }: { error?: ApiError | null }) {
   if (!error) return null
   return (
     <p className="error-note" role="alert">
+      <Icon name="alert" small />
       {error.message}
     </p>
+  )
+}
+
+/** 불러오는 중: 실제 줄 모양의 스켈레톤. 스크린리더에는 label을 읽어 준다. */
+export function Loading({ label, rows = 3 }: { label: string; rows?: number }) {
+  return (
+    <div className="skeleton-list" role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }, (_, i) => <span key={i} className="skeleton skeleton--row" />)}
+    </div>
+  )
+}
+
+const ICONS = {
+  overview: <><rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" /><rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" /></>,
+  orders: <path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2" />,
+  bookings: <path d="M2 5h12v8H2zM5 5V3h6v2" />,
+  shipments: <path d="M1 10h14l-2 4H3zM4 10V6h8v4" />,
+  quotes: <path d="M3 2h7l3 3v9H3zM6 8h4M6 11h4" />,
+  newQuote: <path d="M3 2h7l3 3v9H3zM8 7v5M5.5 9.5h5" />,
+  collapse: <path d="M10 3 5 8l5 5" strokeLinecap="round" strokeLinejoin="round" />,
+  logout: <path d="M6 2H3v12h3M10 5l3 3-3 3M13 8H6" strokeLinecap="round" strokeLinejoin="round" />,
+  close: <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />,
+  alert: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.8v3.6M8 11v.1" strokeLinecap="round" /></>,
+  plus: <path d="M8 3v10M3 8h10" strokeLinecap="round" />,
+  box: <path d="M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6" strokeLinejoin="round" />,
+}
+
+/** 선 아이콘(16px 격자, 1.5 굵기). 장식용이라 스크린리더에서 숨긴다. */
+export function Icon({ name, small }: { name: keyof typeof ICONS; small?: boolean }) {
+  return (
+    <svg className={`icon${small ? ' icon--sm' : ''}`} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
   )
 }
 
@@ -79,54 +115,92 @@ export function PageHeader({ title, description, children }: { title: string; de
   )
 }
 
-const NAV: Record<Role, { to: string; label: string }[]> = {
+type NavItem = { to: string; label: string; icon: keyof typeof ICONS }
+
+const NAV: Record<Role, NavItem[]> = {
   SHIPPER: [
-    { to: '/', label: '개요' },
-    { to: '/quotes/new', label: '견적 요청' },
-    { to: '/quotes', label: '견적' },
-    { to: '/orders', label: '발주' },
-    { to: '/bookings', label: '부킹' },
-    { to: '/shipments', label: '선적' },
+    { to: '/', label: '개요', icon: 'overview' },
+    { to: '/quotes/new', label: '견적 요청', icon: 'newQuote' },
+    { to: '/quotes', label: '견적', icon: 'quotes' },
+    { to: '/orders', label: '발주', icon: 'orders' },
+    { to: '/bookings', label: '부킹', icon: 'bookings' },
+    { to: '/shipments', label: '선적', icon: 'shipments' },
   ],
   OPERATOR: [
-    { to: '/', label: '개요' },
-    { to: '/orders', label: '발주' },
-    { to: '/bookings', label: '부킹' },
-    { to: '/shipments', label: '선적' },
-    { to: '/quotes', label: '견적' },
+    { to: '/', label: '개요', icon: 'overview' },
+    { to: '/orders', label: '발주', icon: 'orders' },
+    { to: '/bookings', label: '부킹', icon: 'bookings' },
+    { to: '/shipments', label: '선적', icon: 'shipments' },
+    { to: '/quotes', label: '견적', icon: 'quotes' },
   ],
+}
+
+const COLLAPSED_KEY = 'portlite.sidebar.collapsed'
+
+function readCollapsed() {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === '1'
+  } catch {
+    return false
+  }
 }
 
 /** 로그인한 사용자만 볼 수 있는 화면의 틀. role을 주면 해당 역할만 들어올 수 있다. */
 export function AppShell({ role }: { role?: Role }) {
   const { user, expired, logout } = useAuth()
   const location = useLocation()
+  const [collapsed, setCollapsed] = useState(readCollapsed)
   // 만료로 로그아웃된 경우에만 다시 로그인한 뒤 보던 화면으로 돌아간다
   if (!user) return <Navigate to="/login" replace state={expired ? { from: location.pathname + location.search } : undefined} />
   if (role && user.role !== role) return <Navigate to="/" replace />
+  // 상세 화면(/quotes/1)도 상위 메뉴(견적)를 켠다. /quotes/new는 더 긴 '견적 요청'이 이긴다
+  const active = activeNavPath(location.pathname, NAV[user.role].map((item) => item.to))
+
+  function toggleCollapsed() {
+    setCollapsed((value) => {
+      try {
+        localStorage.setItem(COLLAPSED_KEY, value ? '0' : '1')
+      } catch {
+        // 저장소를 못 쓰면 이번 화면에서만 접는다
+      }
+      return !value
+    })
+  }
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <Link to="/" className="wordmark">
-          PortLite
-        </Link>
+    <div className={`shell${collapsed ? ' shell--collapsed' : ''}`}>
+      <a className="skip-link" href="#main">본문으로 건너뛰기</a>
+      <aside className="sidebar" aria-label="사이드바">
+        <div className="brand">
+          <Link to="/" className="wordmark" aria-label="PortLite 개요">
+            <span className="brand-mark"><Icon name="shipments" /></span>
+            <span className="brand-name" translate="no">PortLite<small>포워딩 운영</small></span>
+          </Link>
+          <button type="button" className="nav-toggle" aria-label={collapsed ? '사이드바 펼치기' : '사이드바 접기'}
+            aria-expanded={!collapsed} onClick={toggleCollapsed}>
+            <Icon name="collapse" small />
+          </button>
+        </div>
         <nav aria-label="주 메뉴">
           {NAV[user.role].map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to !== '/orders' && item.to !== '/bookings'}>
-              {item.label}
-            </NavLink>
+            <Link key={item.to} to={item.to} title={item.label} aria-current={item.to === active ? 'page' : undefined}>
+              <Icon name={item.icon} />
+              <span className="nav-label">{item.label}</span>
+            </Link>
           ))}
         </nav>
         <div className="account">
-          <span className="account-name">{user.companyName}</span>
-          <span className="account-role">{user.role === 'OPERATOR' ? '포워더 운영자' : '화주'}</span>
-          <button type="button" className="text-button" onClick={logout}>
-            로그아웃
+          <span className="avatar" aria-hidden="true">{user.companyName.slice(0, 1)}</span>
+          <span className="account-text">
+            <span className="account-name">{user.companyName}</span>
+            <span className="account-role">{user.role === 'OPERATOR' ? '포워더 운영자' : '화주'}</span>
+          </span>
+          <button type="button" className="logout" aria-label="로그아웃" title="로그아웃" onClick={logout}>
+            <Icon name="logout" small />
           </button>
         </div>
       </aside>
-      <main className="content">
+      <main className="content" id="main" tabIndex={-1}>
         <Outlet />
       </main>
     </div>

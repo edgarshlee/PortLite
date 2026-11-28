@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 D · 품목 배정</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ship" viewBox="0 0 20 14"><path d="M2 8h16l-2.5 5h-11zM5 8V4h4v4M10 8V2h4v6" fill="currentColor" stroke="currentColor" stroke-width=".5" stroke-linejoin="round"/></symbol>
+  <symbol id="box" viewBox="0 0 16 16"><path d="M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="#141414" stroke-width="1.8"><path d="M2 10h12l-2 4H4zM8 2v8M8 3l4 5H8"/></svg></span>
+      <div><b>PortLite</b><small>포워딩 운영</small></div>
+      <button class="collapse" aria-label="사이드바 접기">«</button>
+    </div>
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>개요</a>
+      <a href="orders.html"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2"/></svg>발주</a>
+      <a href="#" aria-current="page"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12v8H2zM5 5V3h6v2"/></svg>부킹<span class="count">2</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 10h14l-2 4H3zM4 10V6h8v4"/></svg>선적</a>
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l3 3v9H3zM6 8h4M6 11h4"/></svg>견적</a>
+    </nav>
+    <nav class="nav" aria-label="보조 메뉴">
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7a4 4 0 0 1 8 0v3l1.5 2h-11L4 10zM6.5 14h3"/></svg>알림<span class="count">3</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11h.01"/></svg>도움말</a>
+    </nav>
+    <div class="me"><span class="avatar">김</span><div><b>김운영</b><small>운영자</small></div></div>
+  </aside>
+
+  <main class="canvas" style="grid-template-columns: 340px 1fr 300px">
+    <!-- 1) 부킹 카드 목록 -->
+    <section class="col" aria-label="부킹 목록" style="background:var(--color-surface-muted)">
+      <div class="head"><h1>부킹</h1></div>
+      <div class="seg" role="group" aria-label="상태별 보기" style="margin-bottom:var(--space-3)">
+        <button aria-pressed="false">전체 <span>5</span></button>
+        <button aria-pressed="true">승인됨 <span>3</span></button>
+        <button aria-pressed="false">대기 <span>2</span></button>
+      </div>
+      <div class="cards">
+        <a class="card" href="#" aria-current="true">
+          <div class="card-top"><span class="box"><svg class="i"><use href="#box"/></svg></span><b>BK-000007</b><span class="pill pill--upcoming">선적 예약</span></div>
+          <div class="route" aria-label="CNSZX에서 USLAX, 출항 전"><span class="dot"></span><span class="line"><svg class="ship" width="20" height="14" style="left:6%"><use href="#ship"/></svg></span><span class="dot dot--end"></span></div>
+          <div class="ports"><div><b>CNSZX</b>ETD 12-10</div><div><b>USLAX</b>FCL</div></div>
+          <div class="card-foot"><span>SH-000005</span><strong>품목 3 · 880개</strong></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-top"><span class="box"><svg class="i"><use href="#box"/></svg></span><b>BK-000011</b><span class="pill pill--transit">운송 중</span></div>
+          <div class="route" aria-label="CNSZX에서 USLAX, 운송 중"><span class="dot"></span><span class="line"><b style="width:58%"></b><svg class="ship" width="20" height="14" style="left:58%"><use href="#ship"/></svg></span><span class="dot dot--end"></span></div>
+          <div class="ports"><div><b>CNSZX</b>ETD 12-10</div><div><b>USLAX</b>FCL</div></div>
+          <div class="card-foot"><span>SH-000008</span><strong>조회만 가능</strong></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-top"><span class="box"><svg class="i"><use href="#box"/></svg></span><b>BK-000006</b><span class="pill pill--done">도착</span></div>
+          <div class="route" aria-label="CNNGB에서 USLAX, 도착"><span class="dot"></span><span class="line"><b style="width:100%"></b><svg class="ship" width="20" height="14" style="left:94%"><use href="#ship"/></svg></span><span class="dot dot--end reached"></span></div>
+          <div class="ports"><div><b>CNNGB</b>ETD 11-12</div><div><b>USLAX</b>ATA 11-27</div></div>
+          <div class="card-foot"><span>SH-000004</span><strong>조회만 가능</strong></div>
+        </a>
+      </div>
+    </section>
+
+    <!-- 2) 상세: 탭 -->
+    <section class="col" aria-label="BK-000007 상세">
+      <div class="detail-id">
+        <div><h1>BK-000007</h1><div class="muted">화주 #1 대한리빙 · 승인됨 · 마지막 변경 운영자 11-28 14:10</div></div>
+        <div class="tools"><span class="icon-btn" aria-label="복사">⧉</span><span class="icon-btn" aria-label="닫기">✕</span></div>
+      </div>
+      <div class="seg tabs" role="tablist" aria-label="부킹 상세">
+        <button role="tab" id="t-items" aria-controls="items" aria-selected="true">배정 품목</button>
+        <button role="tab" id="t-milestones" aria-controls="milestones" aria-selected="false">마일스톤</button>
+        <button role="tab" id="t-docs" aria-controls="docs" aria-selected="false">서류</button>
+      </div>
+
+      <div role="tabpanel" id="items" aria-labelledby="t-items">
+        <p class="muted" style="margin:0 0 var(--space-3)">출고 확정 품목만 보입니다. 배정 가능 수량에는 이 부킹의 기존 배정이 포함되며, 0 또는 빈칸은 배정 해제입니다.</p>
+        <table aria-label="출고 확정 품목">
+          <thead><tr><th>발주 · 품목</th><th class="num">배정 가능</th><th class="num">이 부킹</th></tr></thead>
+          <tbody>
+            <tr><td><span class="po">LED 패널 40W</span><div class="muted">PO-2026-0012 · LED-40W</div></td><td class="num"><span class="bar"><b style="width:86%"></b></span>70</td><td class="num"><input class="qty" value="60" aria-label="PO-2026-0012 1번 품목 LED-40W 배정 수량"></td></tr>
+            <tr><td><span class="po">LED 드라이버</span><div class="muted">PO-2026-0012 · DRV-01</div></td><td class="num"><span class="bar"><b style="width:100%;background:var(--color-danger)"></b></span>300</td><td class="num" style="height:68px"><input class="qty" value="320" aria-invalid="true" aria-describedby="e-drv" aria-label="PO-2026-0012 2번 품목 DRV-01 배정 수량"><div class="err" id="e-drv">0~300 사이 정수</div></td></tr>
+            <tr><td><span class="po">머그컵 350ml</span><div class="muted">PO-2026-0014 · MUG-350</div></td><td class="num"><span class="bar"><b style="width:100%"></b></span>500</td><td class="num"><input class="qty" value="500" aria-label="PO-2026-0014 1번 품목 MUG-350 배정 수량"></td></tr>
+          </tbody>
+        </table>
+        <div class="savebar">
+          <span class="muted">기존 <b style="color:var(--color-text)">560</b> → 변경 후 <b style="color:var(--color-text)">880</b> · <span class="err" style="font-size:var(--text-sm)">오류 1건</span></span>
+          <span style="display:flex;gap:var(--space-2)"><button class="btn">되돌리기</button><button class="btn btn--primary" disabled>배정 저장</button></span>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="milestones" aria-labelledby="t-milestones" hidden>
+        <ol class="timeline" aria-label="BK-000007 마일스톤">
+          <li data-state="done"><b>공급사 출고</b><div>Shenzhen Bright Electronics · 선전 바오안구 공장</div><div class="when">2026-12-05 09:00 완료</div></li>
+          <li data-state="done"><b>선적항 반입</b><div>CNSZX 옌톈 컨테이너 터미널</div><div class="when">2026-12-07 15:30 완료</div></li>
+          <li data-state="next"><b>출항</b><div>CNSZX → 태평양 횡단 · SH-000005</div><div class="when">2026-12-10 예정 (ETD)</div></li>
+          <li data-state="todo"><b>도착</b><div>USLAX 로스앤젤레스항</div><div class="when">2026-12-24 예정 (ETA)</div></li>
+          <li data-state="todo"><b>인도</b><div>대한리빙 LA 물류센터</div><div class="when">2026-12-27 예정</div></li>
+        </ol>
+      </div>
+
+      <div role="tabpanel" id="docs" aria-labelledby="t-docs" hidden>
+        <div class="line-item"><div><b>선하증권 초안 (B/L)</b><div class="muted">PDF · 11-28 업로드</div></div><button class="btn">보기</button></div>
+        <div class="line-item"><div><b>상업송장</b><div class="muted">미제출</div></div><span class="pill pill--upcoming">요청 필요</span></div>
+      </div>
+    </section>
+
+    <!-- 3) 지도 자리: 정적 SVG -->
+    <section class="col map" aria-label="항로 지도 (정적 이미지)">
+      <svg class="world" viewBox="0 0 300 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path d="M-20 120 C40 140 60 220 30 300 C10 360 40 420 -20 470Z" fill="#e2e6e0"/>
+        <path d="M320 470 C260 500 250 580 280 650 C300 700 270 760 320 800Z" fill="#e2e6e0"/>
+        <g stroke="#dbe5ee" stroke-width="1"><path d="M0 200H300M0 400H300M0 600H300M0 800H300M75 0V900M150 0V900M225 0V900"/></g>
+        <path d="M34 290 C120 330 140 420 170 480" fill="none" stroke="#141414" stroke-width="2" stroke-dasharray="5 6"/>
+        <path d="M170 480 C200 540 240 580 276 640" fill="none" stroke="#141414" stroke-width="2" stroke-dasharray="5 6"/>
+        
+        <circle cx="276" cy="640" r="6" fill="#141414" stroke="#fff" stroke-width="2"/>
+        <circle cx="34" cy="290" r="18" fill="#2f7cf6" stroke="#fff" stroke-width="3"/>
+        <use href="#ship" x="24" y="283" width="20" height="14" style="color:#fff"/>
+      </svg>
+      <div class="seg map-seg" role="group" aria-label="지도 보기">
+        <button aria-pressed="true">항로</button><button aria-pressed="false">위성</button>
+      </div>
+      <div class="map-zoom" aria-hidden="true"><span>+</span><span>−</span></div>
+      <div class="map-card">
+        <div class="ports" style="margin-bottom:var(--space-2)"><div><b>CNSZX</b>선전</div><div><b>USLAX</b>로스앤젤레스</div></div>
+        <div class="muted">지도는 정적 자리표시입니다. 실제 위치 데이터 연동 전까지 항로와 예정일만 보여줍니다.</div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  // 시안 전용: #milestones 처럼 해시로 탭을 열어 스크린샷을 찍는다
+  const show = (id) => document.querySelectorAll('[role=tab]').forEach((t) => {
+    const on = t.getAttribute('aria-controls') === id
+    t.setAttribute('aria-selected', on)
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on
+  })
+  document.querySelectorAll('[role=tab]').forEach((t) => t.addEventListener('click', () => show(t.getAttribute('aria-controls'))))
+  if (location.hash) show(location.hash.slice(1))
+</script>
+</body>
+</html>
