@@ -18,6 +18,13 @@
 | B | ![](screenshots/b-orders.png) | ![](screenshots/b-allocation.png) |
 | C | ![](screenshots/c-orders.png) | ![](screenshots/c-allocation.png) |
 | D | ![](screenshots/d-orders.png) | ![](screenshots/d-allocation.png) · 마일스톤 탭 ![](screenshots/d-allocation-milestones.png) |
+| **D v2** (최종 방향) | ![](screenshots/d2-orders.png) | ![](screenshots/d2-allocation.png) · 1280px ![](screenshots/d2-allocation-1280.png) · 상태 모음 ![](screenshots/d2-states.png) |
+
+---
+
+## 시안 D v2 · 최종 방향
+
+오너가 D를 골라 고도화한 버전입니다(`d2/`, D는 비교용으로 그대로 둠). 비평과 우선순위는 [`d2/CRITIQUE.md`](d2/CRITIQUE.md), 실제 코드로 옮길 기준(토큰·상태·반응형 규칙)은 [`d2/DESIGN.md`](d2/DESIGN.md)에 있습니다. 주요 변경: 1280px 이하에서 운송 열이 접히는 반응형 규칙, 배정 입력과 운송 마일스톤을 한 화면에(Codex 1의 장점), 지도 열을 항로 요약·마감·마일스톤이 있는 운송 맥락 열로, 상태 모음 페이지(`d2/states.html`), 디자인 시스템 수준 토큰.
 
 ---
 
