@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import type { ApiError, Booking, BookingStatus } from '../api'
+import { api, type ApiError, type Booking, type BookingStatus } from '../api'
 import { useAuth } from '../auth'
 import { ErrorNote, Lane, PageHeader, StatusBadge } from '../components'
 import { formatDateTime, STATUS_LABELS } from '../format'
 import { useApi } from '../hooks'
-import { bookingApi } from '../orderMock'
 
 const FILTERS: (BookingStatus | null)[] = ['PENDING', 'APPROVED', 'REJECTED', null]
 
@@ -14,7 +13,7 @@ export function BookingListPage() {
   const isOperator = user?.role === 'OPERATOR'
   const [params, setParams] = useSearchParams()
   const status = params.get('status') as BookingStatus | null
-  const { data: bookings, error, reload } = useApi<Booking[]>(`/api/bookings${status ? `?status=${status}` : ''}`, bookingApi)
+  const { data: bookings, error, reload } = useApi<Booking[]>(`/api/bookings${status ? `?status=${status}` : ''}`)
   const [notice, setNotice] = useState<string | null>((useLocation().state as { notice?: string } | null)?.notice ?? null)
   const [actionError, setActionError] = useState<ApiError | null>(null)
   const [rejecting, setRejecting] = useState<number | null>(null)
@@ -24,7 +23,7 @@ export function BookingListPage() {
     setBusyId(booking.id)
     setActionError(null)
     try {
-      const result = await bookingApi<Booking>(`/api/bookings/${booking.id}/${action}`, {
+      const result = await api<Booking>(`/api/bookings/${booking.id}/${action}`, {
         method: 'POST',
         body: action === 'reject' ? { reason } : undefined,
       })

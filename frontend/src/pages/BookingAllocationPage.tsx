@@ -1,15 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import type { ApiError, Booking } from '../api'
+import { api, type ApiError, type Booking } from '../api'
 import { ErrorNote, PageHeader, StatusBadge } from '../components'
 import { formatDateTime, STATUS_LABELS, type AnyStatus } from '../format'
 import { useApi } from '../hooks'
-import { bookingApi, orderApi } from '../orderMock'
 import type { AllocationRequest, BookingAllocations, PurchaseOrder } from '../orders'
 
 export function BookingAllocationPage() {
   const { id } = useParams()
-  const { data, error, loading } = useApi<BookingAllocations>(`/api/bookings/${id}/allocations`, orderApi)
+  const { data, error, loading } = useApi<BookingAllocations>(`/api/bookings/${id}/allocations`)
   if (data) return <BookingAllocation key={data.bookingId} initial={data} />
   return (
     <>
@@ -22,6 +21,17 @@ export function BookingAllocationPage() {
 
 function BookingAllocation({ initial }: { initial: BookingAllocations }) {
   const [allocation, setAllocation] = useState(initial)
+  const [lockedError, setLockedError] = useState<ApiError | null>(null)
+
+  async function showLockedAllocation(error: ApiError) {
+    setLockedError(error)
+    try {
+      setAllocation(await api<BookingAllocations>(`/api/bookings/${allocation.bookingId}/allocations`))
+    } catch {
+      // 최신 상태를 조회하지 못해도 서버가 알려준 편집 잠금 사유를 유지한다.
+    }
+  }
+
   return (
     <>
       <PageHeader title="품목 배정" description={allocation.bookingNo}>
@@ -46,31 +56,38 @@ function BookingAllocation({ initial }: { initial: BookingAllocations }) {
         </dl>
       </section>
 
+      <ErrorNote error={lockedError} />
       {allocation.editable
-        ? <AllocationCandidates allocation={allocation} onSave={setAllocation} />
+        ? <AllocationCandidates allocation={allocation} onSave={setAllocation} onLocked={showLockedAllocation}
+          locked={lockedError !== null} />
         : <LockedAllocations allocation={allocation} />}
     </>
   )
 }
 
-function AllocationCandidates({ allocation, onSave }: { allocation: BookingAllocations; onSave: (data: BookingAllocations) => void }) {
-  const { data: bookings, error: bookingError } = useApi<Booking[]>('/api/bookings', bookingApi)
-  const { data: orders, error: orderError } = useApi<PurchaseOrder[]>('/api/purchase-orders?status=CARGO_READY', orderApi)
-  const booking = bookings?.find(({ id }) => id === allocation.bookingId)
+interface AllocationActions {
+  allocation: BookingAllocations
+  onSave: (data: BookingAllocations) => void
+  onLocked: (error: ApiError) => Promise<void>
+}
+
+function AllocationCandidates({ allocation, onSave, onLocked, locked }: AllocationActions & { locked: boolean }) {
+  const { data: booking, error: bookingError } = useApi<Booking>(`/api/bookings/${allocation.bookingId}`)
+  const { data: orders, error: orderError, refreshing, reload } = useApi<PurchaseOrder[]>('/api/purchase-orders?status=CARGO_READY')
   if (bookingError || orderError) return <ErrorNote error={bookingError ?? orderError} />
-  if (!bookings || !orders) return <p className="empty" role="status">배정할 품목을 불러오는 중입니다.</p>
-  if (!booking) return <p className="error-note" role="alert">부킹을 찾을 수 없습니다.</p>
-  return <AllocationEditor allocation={allocation} orders={orders.filter((order) => order.shipperId === booking.shipperId)} onSave={onSave} />
+  if (!booking || !orders) return <p className="empty" role="status">배정할 품목을 불러오는 중입니다.</p>
+  return <AllocationEditor allocation={allocation} orders={orders.filter((order) => order.shipperId === booking.shipperId)}
+    onSave={onSave} onLocked={onLocked} onQuantityConflict={reload} blocked={locked || refreshing} />
 }
 
 function allocationDraft(allocation: BookingAllocations): Record<number, string> {
   return Object.fromEntries(allocation.lines.map(({ poLineId, quantity }) => [poLineId, String(quantity)]))
 }
 
-function AllocationEditor({ allocation, orders, onSave }: {
-  allocation: BookingAllocations
+function AllocationEditor({ allocation, orders, onSave, onLocked, onQuantityConflict, blocked }: AllocationActions & {
   orders: PurchaseOrder[]
-  onSave: (data: BookingAllocations) => void
+  onQuantityConflict: () => void
+  blocked: boolean
 }) {
   const [draft, setDraft] = useState(() => allocationDraft(allocation))
   const [busy, setBusy] = useState(false)
@@ -89,21 +106,28 @@ function AllocationEditor({ allocation, orders, onSave }: {
   const tooManyLines = lines.length > 200
   const candidateIds = new Set(rows.map(({ line }) => line.id))
   const missingLines = allocation.lines.some(({ poLineId }) => !candidateIds.has(poLineId))
+  const cannotSave = busy || blocked || invalidQuantity || tooManyLines || missingLines
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (busy || invalidQuantity || tooManyLines || missingLines) return
+    if (cannotSave) return
     setBusy(true)
     setError(null)
     setNotice('')
     const body: AllocationRequest = { lines }
     try {
-      const next = await orderApi<BookingAllocations>(`/api/bookings/${allocation.bookingId}/allocations`, { method: 'PUT', body })
+      const next = await api<BookingAllocations>(`/api/bookings/${allocation.bookingId}/allocations`, { method: 'PUT', body })
       onSave(next)
       setDraft(allocationDraft(next))
       setNotice(next.lines.length ? '품목 배정을 저장했습니다.' : '품목 배정을 모두 해제했습니다.')
     } catch (e) {
-      setError(e as ApiError)
+      const error = e as ApiError
+      if (error.code === 'ALLOCATION_LOCKED') {
+        await onLocked(error)
+      } else {
+        setError(error)
+        if (error.code === 'ALLOCATION_EXCEEDS_ORDER') onQuantityConflict()
+      }
     } finally {
       setBusy(false)
     }
@@ -134,7 +158,7 @@ function AllocationEditor({ allocation, orders, onSave }: {
                   <input className="allocation-quantity" type="text" inputMode="numeric" value={value} placeholder="0"
                     aria-label={`${order.poNumber} ${line.lineNo}번 품목 ${line.sku} 배정 수량`}
                     aria-invalid={invalid || undefined} aria-describedby={invalid ? `quantity-error-${line.id}` : undefined}
-                    disabled={busy} onChange={(e) => {
+                    disabled={busy || blocked} onChange={(e) => {
                       const next = e.target.value
                       setDraft((current) => ({ ...current, [line.id]: next }))
                       setNotice('')
@@ -146,11 +170,10 @@ function AllocationEditor({ allocation, orders, onSave }: {
           </tbody>
         </table>
       </div>
-      <div className="actions row-actions">
-        <button className="button button--primary" disabled={busy || invalidQuantity || tooManyLines || missingLines}>
+      <div className="actions">
+        <button className="button button--primary" disabled={cannotSave}>
           {busy ? '저장 중' : '배정 저장'}
         </button>
-        <span className="meta">시연용 배정은 이 브라우저에 저장됩니다.</span>
       </div>
     </form>
   )

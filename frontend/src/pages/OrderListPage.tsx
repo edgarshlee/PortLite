@@ -3,7 +3,6 @@ import { useAuth } from '../auth'
 import { ErrorNote, PageHeader, StatusBadge } from '../components'
 import { STATUS_LABELS } from '../format'
 import { useApi } from '../hooks'
-import { orderApi } from '../orderMock'
 import type { PurchaseOrder, PurchaseOrderStatus } from '../orders'
 
 const STATUSES: PurchaseOrderStatus[] = ['OPEN', 'CARGO_READY', 'CANCELLED']
@@ -14,13 +13,12 @@ export function OrderListPage() {
   const [params, setParams] = useSearchParams()
   const status = STATUSES.find((value) => value === params.get('status'))
   const { data: orders, error, loading } = useApi<PurchaseOrder[]>(
-    `/api/purchase-orders${status ? `?status=${status}` : ''}`, orderApi,
+    `/api/purchase-orders${status ? `?status=${status}` : ''}`,
   )
 
   return (
     <>
-      <PageHeader title={isShipper ? '내 발주' : '전체 발주'}
-        description="시연용 발주 데이터입니다. 변경 내용은 이 브라우저에 저장됩니다.">
+      <PageHeader title={isShipper ? '내 발주' : '전체 발주'}>
         {isShipper && <Link className="button button--primary" to="/orders/new">발주 등록</Link>}
       </PageHeader>
       <nav className="filters" aria-label="상태별 보기">
