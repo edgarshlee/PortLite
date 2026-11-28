@@ -1,4 +1,5 @@
 import type { Booking, BookingStatus, Quote, QuoteLine, QuoteStatus, ShipmentStatus } from './api'
+import type { PurchaseOrderStatus } from './orders'
 
 const CHARGE_LABELS: Record<string, string> = {
   OFR: '해상운임',
@@ -14,7 +15,7 @@ const BASIS_LABELS: Record<QuoteLine['basis'], string> = {
   PER_BL: 'B/L당',
 }
 
-export type AnyStatus = QuoteStatus | BookingStatus | ShipmentStatus
+export type AnyStatus = QuoteStatus | BookingStatus | ShipmentStatus | PurchaseOrderStatus
 
 export const STATUS_LABELS: Record<AnyStatus, string> = {
   ISSUED: '수락 가능',
@@ -27,6 +28,8 @@ export const STATUS_LABELS: Record<AnyStatus, string> = {
   DEPARTED: '운송 중',
   ARRIVED: '도착',
   CANCELLED: '취소됨',
+  OPEN: '발주',
+  CARGO_READY: '출고 확정',
 }
 
 export const chargeLabel = (code: string) => CHARGE_LABELS[code] ?? code

@@ -84,11 +84,13 @@ const NAV: Record<Role, { to: string; label: string }[]> = {
     { to: '/', label: '개요' },
     { to: '/quotes/new', label: '견적 요청' },
     { to: '/quotes', label: '견적' },
+    { to: '/orders', label: '발주' },
     { to: '/bookings', label: '부킹' },
     { to: '/shipments', label: '선적' },
   ],
   OPERATOR: [
     { to: '/', label: '개요' },
+    { to: '/orders', label: '발주' },
     { to: '/bookings', label: '부킹' },
     { to: '/shipments', label: '선적' },
     { to: '/quotes', label: '견적' },
@@ -111,7 +113,7 @@ export function AppShell({ role }: { role?: Role }) {
         </Link>
         <nav aria-label="주 메뉴">
           {NAV[user.role].map((item) => (
-            <NavLink key={item.to} to={item.to} end>
+            <NavLink key={item.to} to={item.to} end={item.to !== '/orders' && item.to !== '/bookings'}>
               {item.label}
             </NavLink>
           ))}
