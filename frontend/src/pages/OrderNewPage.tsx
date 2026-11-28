@@ -1,8 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ApiError } from '../api'
+import { api, ApiError } from '../api'
 import { ErrorNote, PageHeader } from '../components'
-import { orderApi } from '../orderMock'
 import type { NewPurchaseOrder, PurchaseOrder } from '../orders'
 
 type LineDraft = { id: number; sku: string; description: string; quantity: string }
@@ -39,7 +38,7 @@ export function OrderNewPage() {
     setBusy(true)
     setError(null)
     try {
-      const order = await orderApi<PurchaseOrder>('/api/purchase-orders', { method: 'POST', body })
+      const order = await api<PurchaseOrder>('/api/purchase-orders', { method: 'POST', body })
       navigate(`/orders/${order.id}`, { replace: true, state: { notice: '발주를 등록했습니다.' } })
     } catch (e) {
       setError(e as ApiError)

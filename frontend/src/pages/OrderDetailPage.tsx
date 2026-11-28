@@ -1,16 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import type { ApiError } from '../api'
+import { api, type ApiError } from '../api'
 import { useAuth } from '../auth'
 import { ErrorNote, PageHeader, StatusBadge } from '../components'
 import { formatDateTime, STATUS_LABELS, type AnyStatus } from '../format'
 import { useApi } from '../hooks'
-import { orderApi } from '../orderMock'
 import type { CargoReadyRequest, PoLine, PurchaseOrder } from '../orders'
 
 export function OrderDetailPage() {
   const { id } = useParams()
-  const { data, error, loading } = useApi<PurchaseOrder>(`/api/purchase-orders/${id}`, orderApi)
+  const { data, error, loading } = useApi<PurchaseOrder>(`/api/purchase-orders/${id}`)
   const notice = (useLocation().state as { notice?: string } | null)?.notice
   if (data) return <OrderDetail key={data.id} initial={data} initialNotice={notice} />
   return (
@@ -37,7 +36,7 @@ function OrderDetail({ initial, initialNotice }: { initial: PurchaseOrder; initi
     setError(null)
     setNotice(undefined)
     try {
-      const next = await orderApi<PurchaseOrder>(`/api/purchase-orders/${order.id}/${action}`, { method: 'POST', body })
+      const next = await api<PurchaseOrder>(`/api/purchase-orders/${order.id}/${action}`, { method: 'POST', body })
       setOrder(next)
       setNotice(action === 'cancel' ? '발주를 취소했습니다.' : '출고 가능일을 저장했습니다.')
     } catch (e) {
