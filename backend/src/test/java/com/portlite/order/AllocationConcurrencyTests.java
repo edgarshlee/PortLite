@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 
 import com.jayway.jsonpath.JsonPath;
 import com.portlite.TestcontainersConfiguration;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,8 +42,12 @@ class AllocationConcurrencyTests {
 	@Autowired
 	JdbcTemplate jdbc;
 
-	@Autowired
 	OrderTestSupport support;
+
+	@BeforeEach
+	void setUp() {
+		support = new OrderTestSupport(mvc);
+	}
 
 	@Test
 	void 여러_부킹이_같은_라인에_동시에_배정해도_발주_수량을_넘지_않는다() throws Exception {

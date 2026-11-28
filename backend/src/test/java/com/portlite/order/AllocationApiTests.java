@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.portlite.TestcontainersConfiguration;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,8 +35,12 @@ class AllocationApiTests {
 	@Autowired
 	JdbcTemplate jdbc;
 
-	@Autowired
 	OrderTestSupport support;
+
+	@BeforeEach
+	void setUp() {
+		support = new OrderTestSupport(mvc);
+	}
 
 	@Test
 	void 라인_하나를_여러_부킹에_나눠_싣고_잔량을_넘으면_거부한다() throws Exception {

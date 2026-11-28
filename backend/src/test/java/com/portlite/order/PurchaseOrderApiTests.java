@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.portlite.TestcontainersConfiguration;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,8 +31,12 @@ class PurchaseOrderApiTests {
 	@Autowired
 	MockMvc mvc;
 
-	@Autowired
 	OrderTestSupport support;
+
+	@BeforeEach
+	void setUp() {
+		support = new OrderTestSupport(mvc);
+	}
 
 	@Test
 	void 발주를_등록하면_라인_순서대로_번호를_매기고_같은_번호는_다시_등록할_수_없다() throws Exception {

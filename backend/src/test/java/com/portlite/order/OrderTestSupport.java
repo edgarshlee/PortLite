@@ -11,12 +11,10 @@ import java.util.UUID;
 import com.jayway.jsonpath.JsonPath;
 
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** 발주·부킹 준비용 API 호출 모음. */
-@Component
+/** 발주·부킹 준비용 API 호출 모음. 컴포넌트 스캔에 걸리지 않도록 테스트에서 직접 만든다. */
 class OrderTestSupport {
 
 	private final MockMvc mvc;

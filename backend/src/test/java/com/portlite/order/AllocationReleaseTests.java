@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.portlite.TestcontainersConfiguration;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,8 +34,12 @@ class AllocationReleaseTests {
 	@Autowired
 	JdbcTemplate jdbc;
 
-	@Autowired
 	OrderTestSupport support;
+
+	@BeforeEach
+	void setUp() {
+		support = new OrderTestSupport(mvc);
+	}
 
 	@Test
 	void 부킹을_거절하면_배정이_풀려_다른_부킹에_다시_실을_수_있다() throws Exception {

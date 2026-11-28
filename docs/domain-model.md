@@ -12,6 +12,8 @@ M1 산출물. 견적부터 도착까지 P1 흐름의 애그리거트, 상태 전
 | 운영자 | 부킹 승인 | Booking → Shipment | BookingApproved, ShipmentBooked → 선사 전달 |
 | 운영자 | 부킹 거절 | Booking | BookingRejected |
 | 운영자 | 선적 취소 | Shipment | ShipmentCancelled → 선사 전달 |
+| 화주 | 발주 등록·출고 확정·취소 | PurchaseOrder | - |
+| 화주·운영자 | 부킹에 품목 배정 | PurchaseOrder → PoAllocation | - (BookingRejected·ShipmentCancelled 수신 시 배정 해제) |
 | 선사(시뮬레이터) | 출항 보고 | Shipment | ShipmentDeparted |
 | 선사(시뮬레이터) | 도착 보고 | Shipment | ShipmentArrived |
 | 선사(시뮬레이터) | ETA 변경 | Shipment | EtaChanged, (조건부) ShipmentDelayDetected / ShipmentDelayCleared |
@@ -28,9 +30,10 @@ M1 산출물. 견적부터 도착까지 P1 흐름의 애그리거트, 상태 전
 | shipment | Shipment | 선적 상태머신, ETA·지연 판정, 선사 전달용 Outbox 기록 |
 | tracking | CarrierEvent | Kafka 소비, 멱등 처리, 타임라인 |
 | notification | Notification | 지연 알림 |
+| order | PurchaseOrder, PoLine, PoAllocation | 발주·품목 관리, 부킹에 품목 수량 배정(분할·통합). [상세](po-booking-shipment/plan.md) |
 | document (P2) | Document | 문서 업로드·생성 |
 
-모듈 의존 방향은 `quote ← booking → shipment ← tracking`이고, `shipment → notification`은 도메인 이벤트로 연결한다. 역방향 참조는 금지한다.
+모듈 의존 방향은 `quote ← booking → shipment ← tracking`, `booking ← order → shipment`이고, `shipment → notification`은 도메인 이벤트로 연결한다. 역방향 참조는 금지한다.
 
 - MVP에서는 사용자 1명이 화주 1곳을 나타낸다. 모든 애그리거트의 `shipperId`는 `users.id`다.
 - 시각은 모두 UTC(`Instant`, `TIMESTAMPTZ`)로 저장한다. 날짜만 의미 있는 출항 예정일(ETD)은 `DATE`로 저장한다.
@@ -166,6 +169,8 @@ stateDiagram-v2
 | 견적 | 본인 것만 생성·조회·수락 | 조회 |
 | 부킹 | 본인 것만 조회 | 전체 조회, 승인·거절 |
 | 선적·타임라인 | 본인 것만 조회 | 전체 조회, 취소 |
+| 발주 | 본인 것만 등록·조회·출고 확정·취소 | 조회 |
+| 품목 배정 | 본인 부킹만 조회·변경 | 전체 조회·변경(부킹 화주의 발주 품목만) |
 | 알림 | 본인 것만 | - |
 | 운임표 | - | 조회(관리 화면은 범위 밖, 시드 데이터로 초기화) |
 
@@ -181,6 +186,10 @@ erDiagram
     quote ||--o{ quote_container : "FCL cargo"
     quote ||--o| booking : "accepted as"
     booking ||--o| shipment : "approved as"
+    users ||--o{ purchase_order : orders
+    purchase_order ||--|{ po_line : has
+    po_line ||--o{ po_allocation : "allocated to"
+    booking ||--o{ po_allocation : carries
     shipment ||--o{ carrier_event : receives
     shipment ||--o{ notification : triggers
     users ||--o{ notification : receives
