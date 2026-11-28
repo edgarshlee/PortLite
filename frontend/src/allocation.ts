@@ -23,6 +23,15 @@ export function allocationRows(orders: PurchaseOrder[], allocation: BookingAlloc
   }))
 }
 
+/** 저장·잠금으로 갱신한 배정(latest)은 그것을 만든 응답(base)이 지금 응답일 때만 쓴다.
+ *  부킹을 오가며 새로 받은 응답이 오면 예전 latest는 버려진다. */
+export function currentAllocation(
+  data: BookingAllocations | undefined,
+  latest: { base: BookingAllocations; value: BookingAllocations } | null,
+): BookingAllocations | undefined {
+  return latest && latest.base === data ? latest.value : data
+}
+
 /** 목록 응답이 오래됐어도 지금 보고 있는 부킹은 배정 응답의 최신 상태·선적을 쓴다(모든 패널이 같은 상태를 보이게). */
 export function withLatestStatus(bookings: Booking[], allocation: BookingAllocations): Booking[] {
   return bookings.map((b) => (b.id === allocation.bookingId
