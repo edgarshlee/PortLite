@@ -10,6 +10,7 @@ import com.portlite.common.BusinessException;
 import com.portlite.identity.CurrentUser;
 import com.portlite.outbox.Outbox;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -22,9 +23,12 @@ class ShipmentService {
 
 	private final Outbox outbox;
 
-	ShipmentService(ShipmentRepository shipments, Outbox outbox) {
+	private final ApplicationEventPublisher events;
+
+	ShipmentService(ShipmentRepository shipments, Outbox outbox, ApplicationEventPublisher events) {
 		this.shipments = shipments;
 		this.outbox = outbox;
+		this.events = events;
 	}
 
 	@Transactional(readOnly = true)
@@ -53,6 +57,8 @@ class ShipmentService {
 					"messageType", "SHIPMENT_CANCELLED",
 					"schemaVersion", 1,
 					"carrierBookingRef", shipment.carrierBookingRef));
+			// 동기 리스너(order 모듈의 배정 해제)가 같은 트랜잭션에서 실행된다
+			events.publishEvent(new ShipmentCancelled(shipment.id, shipment.bookingId));
 		}
 		return ShipmentResponse.from(shipment);
 	}
