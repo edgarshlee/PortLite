@@ -19,6 +19,10 @@ interface ShipmentRepository extends JpaRepository<Shipment, Long> {
 
 	Optional<Shipment> findByBookingId(long bookingId);
 
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select shipment from Shipment shipment where shipment.bookingId = :bookingId")
+	Optional<Shipment> findByBookingIdForUpdate(@Param("bookingId") long bookingId);
+
 	List<Shipment> findByBookingIdIn(Collection<Long> bookingIds);
 
 	List<Shipment> findByShipperIdOrderByIdDesc(long shipperId);
