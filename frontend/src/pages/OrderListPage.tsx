@@ -49,13 +49,13 @@ export function OrderListPage() {
         )}
         {orders && orders.length > 0 && (
           <div className="table-scroll">
-            <table className="table" aria-label="발주 목록">
+            <table className="table table--orders" aria-label="발주 목록">
               <thead>
                 <tr>
                   <th scope="col">PO · 공급사</th>
                   <th scope="col">상태</th>
-                  <th scope="col">출고 가능일</th>
-                  <th scope="col">배정 진행</th>
+                  <th scope="col" className="hide-sm">출고 가능일</th>
+                  <th scope="col" className="hide-sm">배정 진행</th>
                   <th scope="col" className="num">잔량</th>
                 </tr>
               </thead>
@@ -76,8 +76,8 @@ export function OrderListPage() {
                         </div>
                       </td>
                       <td><StatusBadge status={order.status} /></td>
-                      <td>{order.cargoReadyDate ?? <span className="caption">미정</span>}</td>
-                      <td>
+                      <td className="hide-sm">{order.cargoReadyDate ?? <span className="caption">미정</span>}</td>
+                      <td className="hide-sm">
                         {order.status === 'CANCELLED' ? <span className="caption">—</span> : (
                           <div className="progress">
                             <span className="bar"><b style={{ width: `${total ? (allocated / total) * 100 : 0}%` }} /></span>

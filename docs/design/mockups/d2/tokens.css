@@ -89,6 +89,7 @@
   --status-warning-fg: var(--ochre-700); --status-warning-bg: var(--ochre-100); --status-warning-border: #f2cf5b; /* 선적 예약·대기·마감 임박 6.6:1 */
   --status-neutral-fg: var(--gray-600);  --status-neutral-bg: var(--gray-50);   --status-neutral-border: var(--gray-300); /* 발주 */
   --status-danger-fg: var(--red-700);    --status-danger-bg: var(--red-50);     --status-danger-border: #f3b3ac;  /* 취소·오류 6.6:1 */
+  --status-danger-strong: #8f1c13;      /* 위험 버튼 hover */
   --color-danger: var(--red-600);       /* 오류 입력 테두리·오류 글자 5.5:1 (오류 바탕 위 5.0:1) */
 
   /* ── 3. 타이포 (비율 약 1.15, 고정 px. 업무 화면이라 유동 크기 안 씀) ── */
@@ -99,6 +100,7 @@
   --text-title-sm: 16px; --leading-title-sm: 24px; /* 카드 제목, 열 소제목 h3 */
   --text-title: 20px;    --leading-title: 28px;    /* 상세 패널 제목 h2 */
   --text-display: 24px;  --leading-display: 32px;  /* 화면 제목 h1 (화면당 하나) */
+  --text-figure: 36px;   /* 개요 숫자, 로그인 항로 */
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -106,6 +108,7 @@
   --tracking-tight: -0.02em;                 /* 20px 이상 제목에만 */
 
   /* ── 4. 간격 (4px 기반) ── */
+  --space-half: 2px;     /* 세그먼트 안 간격 */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -114,6 +117,7 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
+  --space-16: 64px;
 
   /* ── 5. 크기 ── */
   --control-sm: 32px;    /* 필터·탭 안 버튼, 표 안 입력 */
@@ -129,6 +133,7 @@
 
   /* ── 6. 라운드 ── */
   --radius-xs: 4px;      /* 배지 안 숫자, 스켈레톤 줄 */
+  --radius-inner: 6px;   /* 세그먼트 안 버튼 */
   --radius-sm: 8px;      /* 버튼·입력·탭 */
   --radius-md: 12px;     /* 카드·요약 상자·지도 */
   --radius-lg: 16px;     /* 캔버스 */

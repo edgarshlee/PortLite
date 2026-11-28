@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
+import { activeNavPath } from './allocation'
 import type { ApiError, Role, ShipmentStatus } from './api'
 import { useAuth } from './auth'
 import { STATUS_LABELS, type AnyStatus } from './format'
@@ -152,6 +153,8 @@ export function AppShell({ role }: { role?: Role }) {
   // 만료로 로그아웃된 경우에만 다시 로그인한 뒤 보던 화면으로 돌아간다
   if (!user) return <Navigate to="/login" replace state={expired ? { from: location.pathname + location.search } : undefined} />
   if (role && user.role !== role) return <Navigate to="/" replace />
+  // 상세 화면(/quotes/1)도 상위 메뉴(견적)를 켠다. /quotes/new는 더 긴 '견적 요청'이 이긴다
+  const active = activeNavPath(location.pathname, NAV[user.role].map((item) => item.to))
 
   function toggleCollapsed() {
     setCollapsed((value) => {
@@ -180,10 +183,10 @@ export function AppShell({ role }: { role?: Role }) {
         </div>
         <nav aria-label="주 메뉴">
           {NAV[user.role].map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.to !== '/orders' && item.to !== '/bookings'} title={item.label}>
+            <Link key={item.to} to={item.to} title={item.label} aria-current={item.to === active ? 'page' : undefined}>
               <Icon name={item.icon} />
               <span className="nav-label">{item.label}</span>
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <div className="account">

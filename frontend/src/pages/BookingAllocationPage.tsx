@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { allocationRows, withLatestStatus } from '../allocation'
 import { Link, useParams } from 'react-router'
 import { api, type ApiError, type Booking, type Shipment, type ShipmentStatus } from '../api'
 import { ErrorNote, Icon, Lane, Loading, Milestones, StatusBadge } from '../components'
@@ -13,7 +14,11 @@ export function BookingAllocationPage() {
   const { id } = useParams()
   const bookings = useApi<Booking[]>('/api/bookings')
   const { data, error, loading } = useApi<BookingAllocations>(`/api/bookings/${id}/allocations`)
-  const booking = bookings.data?.find((b) => String(b.id) === id)
+  // 저장·잠금으로 바뀐 최신 배정 응답. 카드·운송 열·편집기가 같은 상태를 쓰도록 여기서 들고 있는다
+  const [latest, setLatest] = useState<BookingAllocations | null>(null)
+  const current = latest?.bookingId === data?.bookingId ? latest : data
+  const list = bookings.data && current ? withLatestStatus(bookings.data, current) : bookings.data
+  const booking = list?.find((b) => String(b.id) === id)
 
   return (
     <div className="split split--allocation">
@@ -22,7 +27,7 @@ export function BookingAllocationPage() {
         <ErrorNote error={bookings.error} />
         {bookings.loading && <Loading label="부킹을 불러오는 중입니다." />}
         <ul className="cards">
-          {bookings.data?.map((b) => (
+          {list?.map((b) => (
             <li key={b.id}>
               <Link className="card" to={`/bookings/${b.id}/allocations`} aria-current={String(b.id) === id ? 'page' : undefined}>
                 <div className="card-top">
@@ -41,7 +46,7 @@ export function BookingAllocationPage() {
         </ul>
       </section>
 
-      {data ? <BookingAllocation key={data.bookingId} initial={data} booking={booking} /> : (
+      {data ? <BookingAllocation key={data.bookingId} initial={data} booking={booking} onChange={setLatest} onLocked={bookings.reload} /> : (
         <section className="pane pane--detail" aria-label="품목 배정">
           {loading && <Loading label="품목 배정을 불러오는 중입니다." />}
           <ErrorNote error={error} />
@@ -52,12 +57,22 @@ export function BookingAllocationPage() {
   )
 }
 
-function BookingAllocation({ initial, booking }: { initial: BookingAllocations; booking?: Booking }) {
-  const [allocation, setAllocation] = useState(initial)
+function BookingAllocation({ initial, booking, onChange, onLocked }: {
+  initial: BookingAllocations
+  booking?: Booking
+  onChange: (allocation: BookingAllocations) => void
+  onLocked: () => void
+}) {
+  const [allocation, setAllocationState] = useState(initial)
+  const setAllocation = (next: BookingAllocations) => {
+    setAllocationState(next)
+    onChange(next)
+  }
   const [lockedError, setLockedError] = useState<ApiError | null>(null)
 
   async function showLockedAllocation(error: ApiError) {
     setLockedError(error)
+    onLocked() // 거절 사유 등 목록 정보도 다시 받는다
     try {
       setAllocation(await api<BookingAllocations>(`/api/bookings/${allocation.bookingId}/allocations`))
     } catch {
@@ -170,16 +185,7 @@ function AllocationEditor({ allocation, orders, onSave, onLocked, onQuantityConf
   const [error, setError] = useState<ApiError | null>(null)
   const [notice, setNotice] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
-  const rows = orders.flatMap((order) => order.lines.map((line) => {
-    const previous = line.allocations.find(({ bookingId }) => bookingId === allocation.bookingId)?.quantity ?? 0
-    const limit = line.remainingQuantity + previous
-    const value = draft[line.id] ?? ''
-    const quantity = Number(value)
-    const notNumber = value !== '' && !/^\d+$/.test(value)
-    const invalid = notNumber || (value !== '' && quantity > limit)
-    const message = notNumber ? '숫자만 넣을 수 있습니다.' : `${count(limit)} 이하로 줄이세요.`
-    return { order, line, previous, limit, value, quantity, invalid, message }
-  }))
+  const rows = allocationRows(orders, allocation, draft)
   const lines = rows.filter(({ quantity }) => quantity > 0).map(({ line, quantity }) => ({ poLineId: line.id, quantity }))
   const invalidRows = rows.filter(({ invalid }) => invalid)
   const tooManyLines = lines.length > 200
@@ -188,7 +194,7 @@ function AllocationEditor({ allocation, orders, onSave, onLocked, onQuantityConf
   const cannotSave = busy || blocked || invalidRows.length > 0 || tooManyLines || missingLines
   const savedTotal = allocation.lines.reduce((sum, line) => sum + line.quantity, 0)
   const draftTotal = rows.reduce((sum, { invalid, quantity }) => sum + (invalid ? 0 : quantity || 0), 0)
-  const dirty = rows.some(({ value, previous }) => (value === '' ? 0 : Number(value)) !== previous)
+  const dirty = rows.some(({ changed }) => changed)
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -234,7 +240,7 @@ function AllocationEditor({ allocation, orders, onSave, onLocked, onQuantityConf
             <tr><th scope="col">품목 · 발주</th><th scope="col" className="num">배정 가능</th><th scope="col" className="num qty-cell">이 부킹 배정</th></tr>
           </thead>
           <tbody>
-            {rows.map(({ order, line, previous, limit, value, invalid, message }) => (
+            {rows.map(({ order, line, others, limit, value, invalid, message, changed }) => (
               <tr key={line.id}>
                 <td>
                   <strong>{line.description}</strong>
@@ -242,10 +248,10 @@ function AllocationEditor({ allocation, orders, onSave, onLocked, onQuantityConf
                 </td>
                 <td className="num">
                   <strong>{count(limit)}</strong>
-                  <div className="caption">발주 {count(line.quantity)} · 다른 부킹 {count(line.allocatedQuantity - previous)}</div>
+                  <div className="caption">발주 {count(line.quantity)} · 다른 부킹 {count(others)}</div>
                 </td>
                 <td className="num qty-cell">
-                  <input className={`allocation-quantity${(value === '' ? 0 : Number(value)) !== previous ? ' changed' : ''}`}
+                  <input className={`allocation-quantity${changed ? ' changed' : ''}`}
                     type="text" inputMode="numeric" autoComplete="off" name={`qty-${line.id}`} value={value} placeholder="0"
                     aria-label={`${order.poNumber} ${line.lineNo}번 품목 ${line.sku} 배정 수량, 최대 ${limit}`}
                     aria-invalid={invalid || undefined} aria-describedby={invalid ? `quantity-error-${line.id}` : undefined}

@@ -79,6 +79,7 @@
   --status-warning-fg: var(--ochre-700); --status-warning-bg: var(--ochre-100); --status-warning-border: #f2cf5b;
   --status-neutral-fg: var(--gray-600);  --status-neutral-bg: var(--gray-50);   --status-neutral-border: var(--gray-300);
   --status-danger-fg: var(--red-700);    --status-danger-bg: var(--red-50);     --status-danger-border: #f3b3ac;
+  --status-danger-strong: #8f1c13;       /* 위험 버튼 hover */
   --color-danger: var(--red-600);
 
   /* 타이포: 글꼴은 npm 패키지 pretendard(OFL)로 번들, 없으면 시스템 글꼴 */
@@ -89,6 +90,7 @@
   --text-title-sm: 16px; --leading-title-sm: 24px;
   --text-title: 20px;    --leading-title: 28px;
   --text-display: 24px;  --leading-display: 32px;
+  --text-figure: 36px;   /* 개요 숫자, 로그인 항로 */
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -96,6 +98,7 @@
   --tracking-tight: -0.02em;
 
   /* 간격 4px 기반 */
+  --space-half: 2px;   /* 세그먼트 안 간격 */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -104,6 +107,7 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
+  --space-16: 64px;
 
   /* 크기 */
   --control-sm: 32px;
@@ -117,6 +121,7 @@
 
   /* 라운드·그림자·모션 */
   --radius-xs: 4px;
+  --radius-inner: 6px;  /* 세그먼트 안 버튼 */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -358,7 +363,7 @@ a:hover {
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--color-nav-divider);
 }
@@ -688,7 +693,7 @@ a:hover {
 
 .stat-value {
   margin: var(--space-3) 0 var(--space-2);
-  font-size: 36px;
+  font-size: var(--text-figure);
   font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: var(--tracking-tight);
@@ -1406,9 +1411,9 @@ legend {
 .segmented,
 .filters {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--space-half);
   max-width: 100%;
-  padding: 3px;
+  padding: var(--space-half);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -1441,7 +1446,7 @@ legend {
   height: var(--control-sm);
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--color-text);
   font-size: var(--text-label);
@@ -1518,7 +1523,7 @@ legend {
 
 .button--danger:hover {
   border-color: var(--status-danger-fg);
-  background: #8f1c13;
+  background: var(--status-danger-strong);
   color: var(--color-on-primary);
 }
 
@@ -1941,7 +1946,7 @@ legend {
   flex-direction: column;
   justify-content: center;
   gap: var(--space-6);
-  padding: 64px clamp(32px, 6vw, 96px);
+  padding: var(--space-16) clamp(var(--space-8), 6vw, 96px);
   color: var(--color-nav-text);
 }
 
@@ -1972,7 +1977,7 @@ legend {
 }
 
 .login-preview .lane--large {
-  font-size: 36px;
+  font-size: var(--text-figure);
 }
 
 .login-preview figcaption {
@@ -2302,6 +2307,34 @@ legend {
   .savebar {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  /* 좁은 화면: 핵심 수량과 입력을 먼저 보이고 보조 문구는 줄바꿈 */
+  .table th,
+  .table td {
+    padding: var(--space-2);
+  }
+
+  .table--fit td,
+  .table--fit td strong,
+  .allocation-error {
+    white-space: normal;
+  }
+
+  .qty-cell {
+    width: auto;
+  }
+
+  .allocation-quantity {
+    width: 72px;
+  }
+
+  .table--orders {
+    min-width: 0;
+  }
+
+  .hide-sm {
+    display: none;
   }
 
   .shipment-row {
