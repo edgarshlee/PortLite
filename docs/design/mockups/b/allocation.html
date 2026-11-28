@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 B · 품목 배정</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><i></i>PortLite</div>
+  <nav class="nav" aria-label="주 메뉴">
+    <a href="#">개요</a>
+    <a href="orders.html">발주</a>
+    <a href="#" aria-current="page">부킹</a>
+    <a href="#">선적</a>
+    <a href="#">견적</a>
+  </nav>
+  <div class="user"><kbd>/</kbd> 검색 <span>김운영 · 운영자</span></div>
+</header>
+
+<main class="content">
+  <div class="page-head">
+    <div>
+      <div class="label"><a href="#">부킹</a> / BK-000007</div>
+      <h1>품목 배정</h1>
+    </div>
+    <a class="btn" href="#">부킹 목록</a>
+  </div>
+
+  <dl class="manifest" aria-label="부킹 정보">
+    <div><dt class="label">항로 · FCL</dt><dd class="big-lane">CNSZX<b>→</b>USLAX</dd></div>
+    <div><dt class="label">부킹 상태</dt><dd><span class="badge badge--approved">승인됨</span></dd></div>
+    <div><dt class="label">ETD</dt><dd class="mono">2026-12-10</dd></div>
+    <div><dt class="label">연결된 선적</dt><dd><span class="mono">SH-000005</span> <span class="muted">선적 예약</span></dd></div>
+    <div><dt class="label">마지막 변경</dt><dd>운영자 <span class="muted mono">11-28 14:10</span></dd></div>
+  </dl>
+
+  <div class="section-head">
+    <h2>출고 확정 품목 <span class="muted">· 화주 #1 대한리빙</span></h2>
+    <span class="muted">배정 가능 수량에는 이 부킹의 기존 배정이 포함됩니다. 0 또는 빈칸은 배정 해제.</span>
+  </div>
+  <table aria-label="출고 확정 품목" style="border:var(--rule-strong)">
+    <thead><tr><th>PO</th><th>공급사</th><th>SKU</th><th>품목</th><th class="num">배정 가능</th><th>사용률</th><th class="num">이 부킹의 수량</th></tr></thead>
+    <tbody>
+      <tr><td><a class="po" href="#">PO-2026-0012</a></td><td>Shenzhen Bright Electronics</td><td class="mono">LED-40W</td><td>LED 패널 40W</td><td class="num">70</td><td><span class="meter"><b style="width:86%"></b></span> <span class="muted mono">86%</span></td><td class="num"><input class="qty" value="60" aria-label="PO-2026-0012 1번 품목 LED-40W 배정 수량"></td></tr>
+      <tr><td><a class="po" href="#">PO-2026-0012</a></td><td>Shenzhen Bright Electronics</td><td class="mono">DRV-01</td><td>LED 드라이버</td><td class="num">300</td><td><span class="meter"><b class="over" style="width:100%"></b></span> <span class="err">0~300 사이의 정수를 입력하세요.</span></td><td class="num"><input class="qty" value="320" aria-invalid="true" aria-label="PO-2026-0012 2번 품목 DRV-01 배정 수량"></td></tr>
+      <tr><td><a class="po" href="#">PO-2026-0014</a></td><td>Ningbo Home Goods</td><td class="mono">MUG-350</td><td>머그컵 350ml</td><td class="num">500</td><td><span class="meter"><b style="width:100%"></b></span> <span class="muted mono">100%</span></td><td class="num"><input class="qty" value="500" aria-label="PO-2026-0014 1번 품목 MUG-350 배정 수량"></td></tr>
+    </tbody>
+  </table>
+
+  <div class="savebar">
+    <span>3개 품목 · 기존 <strong>560</strong> → 변경 후 <strong>880</strong> · <span class="err-sum">오류 1건</span></span>
+    <span style="display:flex;gap:8px"><button class="btn" style="color:#fffdf9;border-color:#6b665c">되돌리기</button><button class="btn btn--primary" disabled>배정 저장</button></span>
+  </div>
+</main>
+</body>
+</html>

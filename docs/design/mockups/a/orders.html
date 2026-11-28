@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 A · 발주 목록</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2"><path d="M2 11h12l-2 3H4zM8 2v9M8 3l4 5H8"/></svg></span>PortLite</div>
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>개요</a>
+      <div class="nav-label">운영</div>
+      <a href="#" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2"/></svg>발주</a>
+      <a href="allocation.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12v8H2zM5 5V3h6v2"/></svg>부킹</a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 10h14l-2 4H3zM4 10V6h8v4"/></svg>선적</a>
+      <a href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l3 3v9H3zM6 8h4M6 11h4"/></svg>견적</a>
+    </nav>
+    <div class="user"><strong>김운영</strong>운영자 · PortLite Ops</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs">운영 / <b>발주</b></div>
+      <input class="search" placeholder="PO 번호, 공급사, SKU 검색" aria-label="검색">
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>전체 발주</h1>
+          <div class="muted">출고 확정된 품목만 부킹에 배정할 수 있습니다. 최종 갱신 2026-11-28 14:10</div>
+        </div>
+        <button class="btn">CSV 내보내기</button>
+      </div>
+
+      <section class="kpis" aria-label="요약">
+        <div class="kpi"><span>전체 발주</span><strong>7</strong></div>
+        <div class="kpi"><span>출고 확정</span><strong>4</strong></div>
+        <div class="kpi"><span>미배정 잔량</span><strong>1,350개</strong></div>
+        <div class="kpi"><span>이번 주 출고 가능</span><strong>3건</strong></div>
+      </section>
+
+      <section class="card">
+        <div class="toolbar">
+          <div class="tabs" role="group" aria-label="상태별 보기">
+            <button aria-pressed="true">전체<em>7</em></button>
+            <button aria-pressed="false">발주<em>2</em></button>
+            <button aria-pressed="false">출고 확정<em>4</em></button>
+            <button aria-pressed="false">취소됨<em>1</em></button>
+          </div>
+          <span class="muted">정렬: 최근 등록순</span>
+        </div>
+        <table aria-label="발주 목록">
+          <thead><tr>
+            <th>PO 번호</th><th>공급사</th><th>화주</th><th>예상 항로</th><th>상태</th><th>출고 가능일</th>
+            <th class="num">발주 수량</th><th class="num">배정</th><th class="num">잔량</th>
+          </tr></thead>
+          <tbody>
+            <tr class="group"><td><a class="po" href="#">PO-2026-0016</a></td><td>Suzhou Components</td><td class="muted">#2 한빛상사</td><td><span class="lane">CNSHA<i></i>USLAX</span></td><td><span class="badge badge--ready">출고 확정</span></td><td>2026-12-05</td><td class="num">240</td><td class="num">0<span class="bar"><b style="width:0"></b></span></td><td class="num"><strong>240</strong></td></tr>
+            <tr class="group"><td><a class="po" href="#">PO-2026-0014</a></td><td>Ningbo Home Goods</td><td class="muted">#1 대한리빙</td><td><span class="lane">CNNGB<i></i>USLAX</span></td><td><span class="badge badge--ready">출고 확정</span></td><td>2026-12-05</td><td class="num">500</td><td class="num">500<span class="bar"><b style="width:100%"></b></span></td><td class="num"><strong>0</strong></td></tr>
+            <tr class="group"><td><a class="po" href="#">PO-2026-0013</a></td><td>Busan Packaging</td><td class="muted">#1 대한리빙</td><td><span class="lane">KRPUS<i></i>USLAX</span></td><td><span class="badge badge--open">발주</span></td><td class="muted">미정</td><td class="num">200</td><td class="num">0<span class="bar"><b style="width:0"></b></span></td><td class="num"><strong>200</strong></td></tr>
+            <tr class="group"><td><a class="po" href="#">PO-2026-0012</a> <span class="muted">· 2개 품목</span></td><td>Shenzhen Bright Electronics</td><td class="muted">#1 대한리빙</td><td><span class="lane">CNSZX<i></i>USLAX</span></td><td><span class="badge badge--ready">출고 확정</span></td><td>2026-12-05</td><td class="num">400</td><td class="num">90<span class="bar"><b style="width:22%"></b></span></td><td class="num"><strong>310</strong></td></tr>
+            <tr class="sub"><td style="padding-left:32px">└ LED-40W</td><td colspan="5">LED 패널 40W · BK-000007 60개, BK-000009 30개</td><td class="num">100</td><td class="num">90</td><td class="num">10</td></tr>
+            <tr class="sub"><td style="padding-left:32px">└ DRV-01</td><td colspan="5">LED 드라이버</td><td class="num">300</td><td class="num">0</td><td class="num">300</td></tr>
+            <tr class="group"><td><a class="po" href="#">PO-2026-0011</a></td><td>Qingdao Textile</td><td class="muted">#2 한빛상사</td><td><span class="lane">CNTAO<i></i>USSEA</span></td><td><span class="badge badge--cancelled">취소됨</span></td><td class="muted">—</td><td class="num">150</td><td class="num">0<span class="bar"><b style="width:0"></b></span></td><td class="num muted">—</td></tr>
+            <tr class="group"><td><a class="po" href="#">PO-2026-0010</a></td><td>Saigon Timber Works</td><td class="muted">#1 대한리빙</td><td><span class="lane">VNSGN<i></i>USLGB</span></td><td><span class="badge badge--ready">출고 확정</span></td><td>2026-11-30</td><td class="num">80</td><td class="num">80<span class="bar"><b style="width:100%"></b></span></td><td class="num"><strong>0</strong></td></tr>
+            <tr class="group"><td><a class="po" href="#">PO-2026-0009</a></td><td>Kaohsiung Tools</td><td class="muted">#2 한빛상사</td><td><span class="lane">TWKHH<i></i>USOAK</span></td><td><span class="badge badge--open">발주</span></td><td class="muted">미정</td><td class="num">600</td><td class="num">0<span class="bar"><b style="width:0"></b></span></td><td class="num"><strong>600</strong></td></tr>
+          </tbody>
+        </table>
+        <div class="foot"><span>7건 중 1–7</span><span>페이지 1 / 1</span></div>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>
