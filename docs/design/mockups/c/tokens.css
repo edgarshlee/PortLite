@@ -1,0 +1,58 @@
+/* 시안 C · Control Tower — 아이콘 레일 + 서늘한 회색 캔버스 + 청록 강조. 카드형 행과 진행 막대로 상태를 한눈에. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  /* color */
+  --color-bg: #eef1f4;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f6f8fa;
+  --color-border: #dfe4ea;
+  --color-border-strong: #c3ccd6;
+  --color-text: #111827;
+  --color-text-muted: #5f6b7a;
+  --color-text-subtle: #94a0ae;
+  --color-nav-bg: #ffffff;
+  --color-nav-text: #5f6b7a;
+  --color-nav-active: #0b7a75;
+  --color-accent: #0b7a75;
+  --color-accent-hover: #086560;
+  --color-accent-soft: #e3f4f2;
+  --color-accent-2: #7fc8c2;      /* 기존 배정 등 보조 계열 */
+  --color-focus: #0b7a75;
+
+  /* status: 왼쪽 색 막대 + 글자 */
+  --status-open-fg: #475467;      --status-open-bg: #f2f4f7;
+  --status-ready-fg: #067647;     --status-ready-bg: #dcfae6;
+  --status-cancelled-fg: #b42318; --status-cancelled-bg: #fee4e2;
+  --status-pending-fg: #b54708;   --status-pending-bg: #fef0c7;
+  --status-approved-fg: #0b7a75;  --status-approved-bg: #e3f4f2;
+  --color-danger: #d92d20;
+
+  /* type */
+  --font-sans: "Inter", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 15px;
+  --text-xl: 20px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --leading: 1.4;
+
+  /* space & shape: 촘촘한 밀도 */
+  --space-1: 2px;
+  --space-2: 6px;
+  --space-3: 10px;
+  --space-4: 14px;
+  --space-5: 20px;
+  --space-6: 28px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --row-height: 36px;
+  --rail-width: 64px;
+  --subnav-width: 208px;
+  --shadow-card: 0 1px 0 rgba(17, 24, 39, .04), 0 1px 3px rgba(17, 24, 39, .06);
+}

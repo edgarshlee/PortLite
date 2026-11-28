@@ -1,0 +1,56 @@
+/* 시안 A · Harbor — 남색 사이드바 + 흰 캔버스 + 코발트 강조. 정석 엔터프라이즈. */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+
+:root {
+  /* color */
+  --color-bg: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-border: #e3e8ef;
+  --color-border-strong: #cdd5df;
+  --color-text: #0f1b2d;
+  --color-text-muted: #5b6b82;
+  --color-text-subtle: #8a98ab;
+  --color-nav-bg: #0b1f3a;
+  --color-nav-text: #a9b8cf;
+  --color-nav-active: #ffffff;
+  --color-accent: #2357e6;
+  --color-accent-hover: #1a46c2;
+  --color-accent-soft: #eaf0ff;
+  --color-focus: #2357e6;
+
+  /* status: 글자 + 옅은 배경, 색만으로 구분하지 않는다 */
+  --status-open-fg: #475569;      --status-open-bg: #eef2f6;
+  --status-ready-fg: #0a7a4b;     --status-ready-bg: #e3f6ec;
+  --status-cancelled-fg: #9a3b3b; --status-cancelled-bg: #fbecec;
+  --status-pending-fg: #8a5a00;   --status-pending-bg: #fff4d6;
+  --status-approved-fg: #1a46c2;  --status-approved-bg: #eaf0ff;
+  --color-danger: #c2410c;
+
+  /* type */
+  --font-sans: "Pretendard", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 22px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 650;
+  --leading: 1.5;
+
+  /* space & shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --row-height: 44px;
+  --sidebar-width: 232px;
+  --shadow-card: 0 1px 2px rgba(15, 27, 45, .06);
+}

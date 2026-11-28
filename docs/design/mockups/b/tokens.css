@@ -1,0 +1,59 @@
+/* 시안 B · Manifest — 상단 내비 + 종이색 캔버스 + 먹색 텍스트 + 신호 주황. 선적 서류 같은 헤어라인 표. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap");
+
+:root {
+  /* color */
+  --color-bg: #f6f4ef;
+  --color-surface: #fffdf9;
+  --color-surface-muted: #efece5;
+  --color-border: #e2ddd2;
+  --color-border-strong: #1c1b19;
+  --color-text: #1c1b19;
+  --color-text-muted: #6b665c;
+  --color-text-subtle: #9a9488;
+  --color-nav-bg: #1c1b19;
+  --color-nav-text: #bdb7aa;
+  --color-nav-active: #fffdf9;
+  --color-accent: #e8590c;
+  --color-accent-hover: #c94a06;
+  --color-accent-soft: #fdeadf;
+  --color-select: #fff6ee;
+  --color-focus: #e8590c;
+
+  /* status: 모서리 각진 라벨, 글자 + 테두리 */
+  --status-open-fg: #4a463f;      --status-open-bg: #efece5;
+  --status-ready-fg: #1d6b46;     --status-ready-bg: #e4f1e8;
+  --status-cancelled-fg: #8f2d2d; --status-cancelled-bg: #f6e5e3;
+  --status-pending-fg: #8a5300;   --status-pending-bg: #fbf0d9;
+  --status-approved-fg: #1c1b19;  --status-approved-bg: #e7e3da;
+  --color-danger: #b42318;
+
+  /* type: 코드(PO·SKU·항구)는 모노 */
+  --font-sans: "IBM Plex Sans KR", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", Consolas, monospace;
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 17px;
+  --text-xl: 26px;
+  --text-display: 34px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+  --leading: 1.45;
+  --tracking-label: .06em;
+
+  /* space & shape: 둥근 모서리 최소화 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --row-height: 40px;
+  --topbar-height: 52px;
+  --rule: 1px solid var(--color-border);
+  --rule-strong: 1.5px solid var(--color-border-strong);
+}

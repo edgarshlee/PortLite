@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 D · 발주 목록</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="#141414" stroke-width="1.8"><path d="M2 10h12l-2 4H4zM8 2v8M8 3l4 5H8"/></svg></span>
+      <div><b>PortLite</b><small>포워딩 운영</small></div>
+      <button class="collapse" aria-label="사이드바 접기">«</button>
+    </div>
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>개요</a>
+      <a href="#" aria-current="page"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2"/></svg>발주</a>
+      <a href="allocation.html"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12v8H2zM5 5V3h6v2"/></svg>부킹<span class="count">2</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 10h14l-2 4H3zM4 10V6h8v4"/></svg>선적</a>
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l3 3v9H3zM6 8h4M6 11h4"/></svg>견적</a>
+    </nav>
+    <nav class="nav" aria-label="보조 메뉴">
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7a4 4 0 0 1 8 0v3l1.5 2h-11L4 10zM6.5 14h3"/></svg>알림<span class="count">3</span></a>
+      <a href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11h.01"/></svg>도움말</a>
+    </nav>
+    <div class="me"><span class="avatar">김</span><div><b>김운영</b><small>운영자</small></div></div>
+  </aside>
+
+  <main class="canvas" style="grid-template-columns: 1fr 400px">
+    <section class="col" aria-label="발주 목록">
+      <div class="head">
+        <h1>전체 발주</h1>
+        <button class="btn btn--primary">＋ 발주 등록</button>
+      </div>
+      <div class="head" style="margin-bottom:var(--space-3)">
+        <div class="seg" role="group" aria-label="상태별 보기">
+          <button aria-pressed="true">전체 <span>7</span></button>
+          <button aria-pressed="false">발주 <span>2</span></button>
+          <button aria-pressed="false">출고 확정 <span>4</span></button>
+          <button aria-pressed="false">취소됨 <span>1</span></button>
+        </div>
+        <div class="search" style="margin:0;width:240px"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>PO, 공급사, SKU</div>
+      </div>
+      <table aria-label="발주 목록">
+        <thead><tr><th>PO · 공급사</th><th>예상 항로</th><th>상태</th><th>출고 가능일</th><th>배정 진행</th><th class="num">잔량</th></tr></thead>
+        <tbody>
+          <tr><td><span class="po">PO-2026-0016</span><div class="muted">Suzhou Components</div></td><td>CNSHA → USLAX</td><td><span class="pill pill--done">출고 확정</span></td><td>12-05</td><td><span class="bar"><b style="width:0"></b></span><span class="muted">0 / 240</span></td><td class="num"><b>240</b></td></tr>
+          <tr><td><span class="po">PO-2026-0014</span><div class="muted">Ningbo Home Goods</div></td><td>CNNGB → USLAX</td><td><span class="pill pill--done">출고 확정</span></td><td>12-05</td><td><span class="bar"><b style="width:100%"></b></span><span class="muted">500 / 500</span></td><td class="num"><b>0</b></td></tr>
+          <tr><td><span class="po">PO-2026-0013</span><div class="muted">Busan Packaging</div></td><td>KRPUS → USLAX</td><td><span class="pill pill--neutral">발주</span></td><td class="muted">미정</td><td class="muted">출고 확정 후</td><td class="num"><b>200</b></td></tr>
+          <tr aria-selected="true"><td><span class="po">PO-2026-0012</span><div class="muted">Shenzhen Bright Electronics</div></td><td>CNSZX → USLAX</td><td><span class="pill pill--done">출고 확정</span></td><td>12-05</td><td><span class="bar"><b style="width:22%"></b></span><span class="muted">90 / 400</span></td><td class="num"><b>310</b></td></tr>
+          <tr><td><span class="po">PO-2026-0011</span><div class="muted">Qingdao Textile</div></td><td>CNTAO → USSEA</td><td><span class="pill pill--cancelled">취소됨</span></td><td class="muted">—</td><td class="muted">—</td><td class="num muted">—</td></tr>
+          <tr><td><span class="po">PO-2026-0010</span><div class="muted">Saigon Timber Works</div></td><td>VNSGN → USLGB</td><td><span class="pill pill--done">출고 확정</span></td><td>11-30</td><td><span class="bar"><b style="width:100%"></b></span><span class="muted">80 / 80</span></td><td class="num"><b>0</b></td></tr>
+          <tr><td><span class="po">PO-2026-0009</span><div class="muted">Kaohsiung Tools</div></td><td>TWKHH → USOAK</td><td><span class="pill pill--neutral">발주</span></td><td class="muted">미정</td><td class="muted">출고 확정 후</td><td class="num"><b>600</b></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <aside class="col" aria-label="선택한 발주 상세" style="background:var(--color-surface)">
+      <div class="detail-id">
+        <h2>PO-2026-0012</h2>
+        <div class="tools"><span class="icon-btn" aria-label="복사">⧉</span><span class="icon-btn" aria-label="닫기">✕</span></div>
+      </div>
+      <div class="seg tabs" role="tablist" aria-label="발주 상세">
+        <button role="tab" aria-selected="true">품목</button>
+        <button role="tab" aria-selected="false">배정 부킹</button>
+        <button role="tab" aria-selected="false">서류</button>
+      </div>
+      <div class="route" aria-label="CNSZX에서 USLAX까지, 아직 출항 전">
+        <span class="dot"></span><span class="line"></span><span class="dot dot--end"></span>
+      </div>
+      <div class="ports"><div><b>CNSZX</b>선전</div><div><b>USLAX</b>로스앤젤레스</div></div>
+      <dl class="facts" style="margin-top:var(--space-4)">
+        <div><dt>상태</dt><dd><span class="pill pill--done">출고 확정</span></dd></div>
+        <div><dt>출고 가능일</dt><dd>2026-12-05</dd></div>
+        <div><dt>공급사</dt><dd>Shenzhen Bright Electronics</dd></div>
+        <div><dt>화주</dt><dd>#1 대한리빙</dd></div>
+      </dl>
+      <div class="sub">품목 2개 · 발주 400 · 잔량 310</div>
+      <div class="line-item"><div><b>LED 패널 40W</b><div class="muted">LED-40W · BK-000007 60, BK-000009 30</div></div><div class="num"><span class="bar"><b style="width:90%"></b></span><b>90</b> <span class="muted">/ 100</span></div></div>
+      <div class="line-item"><div><b>LED 드라이버</b><div class="muted">DRV-01 · 배정 없음</div></div><div class="num"><span class="bar"><b style="width:0"></b></span><b>0</b> <span class="muted">/ 300</span></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:var(--space-5)">
+        <button class="btn">발주 상세</button>
+        <a class="btn btn--primary" href="allocation.html">부킹에 배정</a>
+      </div>
+    </aside>
+  </main>
+</div>
+</body>
+</html>

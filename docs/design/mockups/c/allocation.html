@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 C · 품목 배정</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="주 메뉴">
+    <div class="logo" aria-label="PortLite">P</div>
+    <a href="#" aria-label="개요"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg></a>
+    <a href="orders.html" aria-label="발주"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2"/></svg></a>
+    <a href="#" aria-label="부킹" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12v8H2zM5 5V3h6v2"/></svg></a>
+    <a href="#" aria-label="선적"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 10h14l-2 4H3zM4 10V6h8v4"/></svg></a>
+    <a href="#" aria-label="견적"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l3 3v9H3zM6 8h4M6 11h4"/></svg></a>
+    <span class="me" aria-label="김운영 운영자">김</span>
+  </nav>
+
+  <aside class="subnav" aria-label="부킹 보기">
+    <h2>부킹</h2>
+    <a href="#">전체 <span>4</span></a>
+    <a href="#">승인 대기 <span>2</span></a>
+    <a href="#">승인됨 <span>2</span></a>
+    <div class="group">최근 연 부킹</div>
+    <a href="#" aria-current="page">BK-000007 <span>배정</span></a>
+    <a href="#">BK-000009 <span>배정</span></a>
+    <a href="#">BK-000011 <span>조회</span></a>
+  </aside>
+
+  <main class="content">
+    <div class="page-head">
+      <div><div class="muted"><a href="#">부킹</a> / BK-000007</div><h1>품목 배정</h1></div>
+      <button class="btn">부킹 목록</button>
+    </div>
+
+    <dl class="booking" aria-label="부킹 정보" style="margin-top:0">
+      <div><dt>항로 · FCL</dt><dd class="lane" style="font-size:var(--text-md)">CNSZX<span class="track"></span>USLAX</dd></div>
+      <div><dt>부킹 상태</dt><dd><span class="badge badge--approved">승인됨</span></dd></div>
+      <div><dt>ETD</dt><dd>2026-12-10</dd></div>
+      <div><dt>연결된 선적</dt><dd>SH-000005 <span class="badge badge--pending" style="margin-left:4px">선적 예약</span></dd></div>
+      <div><dt>마지막 변경</dt><dd>운영자 <span class="muted">· 11-28 14:10</span></dd></div>
+    </dl>
+
+    <div class="cols">
+      <form class="panel">
+        <div class="panel-head"><h3>출고 확정 품목 <span class="muted">· 화주 #1 대한리빙 · 3개</span></h3><span class="muted">0 또는 빈칸 = 배정 해제</span></div>
+        <div class="item">
+          <div><a class="po" href="#">PO-2026-0012</a><div class="muted">Shenzhen Bright Electronics</div></div>
+          <div><strong>LED 패널 40W</strong><div class="mono muted">LED-40W</div></div>
+          <div class="fill"><div class="bar"><b style="width:85.7%"></b></div><div class="legend"><span>60 / 배정 가능 70</span><span>남음 10</span></div></div>
+          <div class="stepper"><button type="button" aria-label="1개 줄이기">−</button><input value="60" aria-label="PO-2026-0012 1번 품목 LED-40W 배정 수량"><button type="button" aria-label="1개 늘리기">+</button></div>
+        </div>
+        <div class="item" data-invalid>
+          <div><a class="po" href="#">PO-2026-0012</a><div class="muted">Shenzhen Bright Electronics</div></div>
+          <div><strong>LED 드라이버</strong><div class="mono muted">DRV-01</div></div>
+          <div class="fill"><div class="bar"><b class="over" style="width:100%"></b></div><div class="legend"><span style="color:var(--color-danger)">320 / 배정 가능 300</span><span>초과 20</span></div></div>
+          <div><div class="stepper" aria-invalid="true"><button type="button" aria-label="1개 줄이기">−</button><input value="320" aria-invalid="true" aria-label="PO-2026-0012 2번 품목 DRV-01 배정 수량"><button type="button" aria-label="1개 늘리기">+</button></div><div class="err">0~300 사이의 정수를 입력하세요.</div></div>
+        </div>
+        <div class="item">
+          <div><a class="po" href="#">PO-2026-0014</a><div class="muted">Ningbo Home Goods</div></div>
+          <div><strong>머그컵 350ml</strong><div class="mono muted">MUG-350</div></div>
+          <div class="fill"><div class="bar"><b style="width:100%"></b></div><div class="legend"><span>500 / 배정 가능 500</span><span>남음 0</span></div></div>
+          <div class="stepper"><button type="button" aria-label="1개 줄이기">−</button><input value="500" aria-label="PO-2026-0014 1번 품목 MUG-350 배정 수량"><button type="button" aria-label="1개 늘리기">+</button></div>
+        </div>
+      </form>
+
+      <aside class="panel side" aria-label="배정 요약">
+        <h3>이 부킹에 실을 품목</h3>
+        <div class="container" aria-hidden="true">
+          <span class="cap">품목별 수량 비중</span>
+          <b style="height:7%;background:var(--color-accent)"></b>
+          <b style="height:36%;background:var(--color-danger)"></b>
+          <b style="height:57%;background:var(--color-accent-2)"></b>
+        </div>
+        <dl>
+          <div class="kv"><dt>MUG-350</dt><dd>500</dd></div>
+          <div class="kv"><dt>DRV-01</dt><dd style="color:var(--color-danger)">320 · 오류</dd></div>
+          <div class="kv"><dt>LED-40W</dt><dd>60</dd></div>
+          <div class="kv" style="border-top:1px solid var(--color-border);padding-top:6px"><dt>합계 (기존 560)</dt><dd>880개</dd></div>
+        </dl>
+        <button class="btn btn--primary" disabled style="justify-content:center">배정 저장</button>
+        <span class="muted">오류 1건을 고치면 저장할 수 있습니다.</span>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

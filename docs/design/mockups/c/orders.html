@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 C · 발주 목록</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="주 메뉴">
+    <div class="logo" aria-label="PortLite">P</div>
+    <a href="#" aria-label="개요"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg></a>
+    <a href="#" aria-label="발주" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2"/></svg></a>
+    <a href="allocation.html" aria-label="부킹"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h12v8H2zM5 5V3h6v2"/></svg></a>
+    <a href="#" aria-label="선적"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 10h14l-2 4H3zM4 10V6h8v4"/></svg></a>
+    <a href="#" aria-label="견적"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l3 3v9H3zM6 8h4M6 11h4"/></svg></a>
+    <span class="me" aria-label="김운영 운영자">김</span>
+  </nav>
+
+  <aside class="subnav" aria-label="발주 보기">
+    <h2>발주</h2>
+    <a href="#" aria-current="page">전체 <span>7</span></a>
+    <a href="#">발주 <span>2</span></a>
+    <a href="#">출고 확정 <span>4</span></a>
+    <a href="#">취소됨 <span>1</span></a>
+    <div class="group">저장한 보기</div>
+    <a href="#">미배정 잔량 있음 <span>4</span></a>
+    <a href="#">이번 주 출고 <span>3</span></a>
+    <a href="#">USLAX 도착 <span>4</span></a>
+  </aside>
+
+  <main class="content">
+    <div class="page-head">
+      <div><h1>전체 발주</h1><div class="muted">운영자 · 김운영 · 2026-11-28 14:10 기준</div></div>
+      <div style="display:flex;gap:8px"><button class="btn">필터</button><button class="btn">CSV</button></div>
+    </div>
+
+    <section class="stats" aria-label="요약">
+      <div><span class="muted">전체 발주</span><strong>7</strong><div class="spark"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
+      <div><span class="muted">출고 확정</span><strong>4</strong><div class="spark"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+      <div><span class="muted">미배정 잔량</span><strong>1,350개</strong><div class="spark"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+      <div><span class="muted">배정률(출고 확정)</span><strong>55%</strong><div class="spark"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div></div>
+    </section>
+
+    <div class="list" role="table" aria-label="발주 목록">
+      <div class="row head" role="row"><span>PO · 공급사</span><span>예상 항로</span><span>화주</span><span>상태</span><span>출고 가능일</span><span>배정 진행 (배정 / 발주)</span></div>
+      <div class="row row--ready" role="row"><div><a class="po" href="#">PO-2026-0016</a><div class="muted">Suzhou Components</div></div><div class="lane">CNSHA<span class="track"></span>USLAX</div><span class="muted">#2 한빛상사</span><span><span class="badge badge--ready">출고 확정</span></span><span>12-05</span><div class="fill"><div class="bar"><b style="width:0"></b></div><div class="legend"><span>0 / 240</span><span>잔량 240</span></div></div></div>
+      <div class="row row--ready" role="row"><div><a class="po" href="#">PO-2026-0014</a><div class="muted">Ningbo Home Goods</div></div><div class="lane">CNNGB<span class="track"></span>USLAX</div><span class="muted">#1 대한리빙</span><span><span class="badge badge--ready">출고 확정</span></span><span>12-05</span><div class="fill"><div class="bar"><b style="width:100%"></b></div><div class="legend"><span>500 / 500</span><span>완료</span></div></div></div>
+      <div class="row row--open" role="row"><div><a class="po" href="#">PO-2026-0013</a><div class="muted">Busan Packaging</div></div><div class="lane">KRPUS<span class="track"></span>USLAX</div><span class="muted">#1 대한리빙</span><span><span class="badge badge--open">발주</span></span><span class="muted">미정</span><div class="fill"><div class="bar"></div><div class="legend"><span>출고 확정 후 배정 가능</span><span>200</span></div></div></div>
+      <div class="row row--ready" role="row"><div><a class="po" href="#">PO-2026-0012</a><div class="muted">Shenzhen Bright Electronics · 2품목</div></div><div class="lane">CNSZX<span class="track"></span>USLAX</div><span class="muted">#1 대한리빙</span><span><span class="badge badge--ready">출고 확정</span></span><span>12-05</span><div class="fill"><div class="bar"><b style="width:15%"></b><b class="prev" style="width:7.5%"></b></div><div class="legend"><span>90 / 400 · BK-7 60, BK-9 30</span><span>잔량 310</span></div></div></div>
+      <div class="row row--cancelled" role="row"><div><a class="po" href="#">PO-2026-0011</a><div class="muted">Qingdao Textile</div></div><div class="lane">CNTAO<span class="track"></span>USSEA</div><span class="muted">#2 한빛상사</span><span><span class="badge badge--cancelled">취소됨</span></span><span class="muted">—</span><div class="fill"><div class="bar"></div><div class="legend"><span>—</span><span>150</span></div></div></div>
+      <div class="row row--ready" role="row"><div><a class="po" href="#">PO-2026-0010</a><div class="muted">Saigon Timber Works</div></div><div class="lane">VNSGN<span class="track"></span>USLGB</div><span class="muted">#1 대한리빙</span><span><span class="badge badge--ready">출고 확정</span></span><span>11-30</span><div class="fill"><div class="bar"><b style="width:100%"></b></div><div class="legend"><span>80 / 80</span><span>완료</span></div></div></div>
+      <div class="row row--open" role="row"><div><a class="po" href="#">PO-2026-0009</a><div class="muted">Kaohsiung Tools</div></div><div class="lane">TWKHH<span class="track"></span>USOAK</div><span class="muted">#2 한빛상사</span><span><span class="badge badge--open">발주</span></span><span class="muted">미정</span><div class="fill"><div class="bar"></div><div class="legend"><span>출고 확정 후 배정 가능</span><span>600</span></div></div></div>
+    </div>
+  </main>
+</div>
+</body>
+</html>
