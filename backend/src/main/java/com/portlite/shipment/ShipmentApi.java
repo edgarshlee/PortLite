@@ -46,6 +46,12 @@ public class ShipmentApi {
 		return ShipmentRef.from(shipment);
 	}
 
+	/** 부킹의 선적 행을 잠그고 돌려준다. 같은 선적의 취소와 배정 변경을 순서대로 처리하게 한다. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Optional<ShipmentRef> lockByBookingId(long bookingId) {
+		return shipments.findByBookingIdForUpdate(bookingId).map(ShipmentRef::from);
+	}
+
 	@Transactional(readOnly = true)
 	public Optional<ShipmentRef> findByBookingId(long bookingId) {
 		return shipments.findByBookingId(bookingId).map(ShipmentRef::from);

@@ -17,6 +17,7 @@ import com.portlite.shipment.ShipmentApi.NewShipment;
 import com.portlite.shipment.ShipmentApi.ShipmentRef;
 import org.hibernate.exception.ConstraintViolationException;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -37,8 +38,11 @@ class BookingService {
 
 	private final TransactionTemplate tx;
 
+	private final ApplicationEventPublisher events;
+
 	BookingService(BookingRepository bookings, QuoteApi quoteApi, ShipmentApi shipmentApi,
-			PlatformTransactionManager transactionManager) {
+			PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
+		this.events = events;
 		this.bookings = bookings;
 		this.quoteApi = quoteApi;
 		this.shipmentApi = shipmentApi;
@@ -83,6 +87,8 @@ class BookingService {
 		return retryOnConflict(() -> {
 			Booking booking = load(bookingId);
 			booking.reject(operator.id(), reason, Instant.now());
+			// 동기 리스너(order 모듈의 배정 해제)가 같은 트랜잭션에서 실행된다
+			events.publishEvent(new BookingRejected(booking.id));
 			return toResponse(booking);
 		});
 	}
