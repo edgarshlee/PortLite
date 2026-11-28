@@ -3,8 +3,12 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { AuthProvider } from './auth'
 import { AppShell } from './components'
+import { BookingAllocationPage } from './pages/BookingAllocationPage'
 import { BookingListPage } from './pages/BookingListPage'
 import { LoginPage } from './pages/LoginPage'
+import { OrderDetailPage } from './pages/OrderDetailPage'
+import { OrderListPage } from './pages/OrderListPage'
+import { OrderNewPage } from './pages/OrderNewPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { QuoteDetailPage } from './pages/QuoteDetailPage'
 import { QuoteListPage } from './pages/QuoteListPage'
@@ -21,12 +25,18 @@ const router = createBrowserRouter([
       { path: '/quotes', element: <QuoteListPage /> },
       { path: '/quotes/:id', element: <QuoteDetailPage /> },
       { path: '/bookings', element: <BookingListPage /> },
+      { path: '/bookings/:id/allocations', element: <BookingAllocationPage /> },
+      { path: '/orders', element: <OrderListPage /> },
+      { path: '/orders/:id', element: <OrderDetailPage /> },
       { path: '/shipments', element: <ShipmentListPage /> },
     ],
   },
   {
     element: <AppShell role="SHIPPER" />,
-    children: [{ path: '/quotes/new', element: <QuoteNewPage /> }],
+    children: [
+      { path: '/quotes/new', element: <QuoteNewPage /> },
+      { path: '/orders/new', element: <OrderNewPage /> },
+    ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ])

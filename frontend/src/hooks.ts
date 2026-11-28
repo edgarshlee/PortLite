@@ -2,27 +2,28 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Port } from './api'
 
 /** GET 요청 결과를 불러온다. path가 바뀌면 다시 불러오고, reload로 새로고침한다. */
-export function useApi<T>(path: string) {
-  const [data, setData] = useState<T>()
-  const [error, setError] = useState<ApiError>()
+export function useApi<T>(path: string, request = api) {
+  const [result, setResult] = useState<{ path: string; data?: T; error?: ApiError }>()
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let active = true
-    api<T>(path)
+    request<T>(path)
       .then((result) => {
         if (!active) return
-        setData(result)
-        setError(undefined)
+        setResult({ path, data: result })
       })
-      .catch((e: ApiError) => active && setError(e))
+      .catch((error: ApiError) => {
+        if (active) setResult((previous) => ({ path, error, data: previous?.path === path ? previous.data : undefined }))
+      })
     return () => {
       active = false
     }
-  }, [path, version])
+  }, [path, request, version])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
-  return { data, error, loading: data === undefined && error === undefined, reload }
+  const current = result?.path === path ? result : undefined
+  return { data: current?.data, error: current?.error, loading: current === undefined, reload }
 }
 
 let portCache: Promise<Port[]> | null = null

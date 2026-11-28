@@ -726,6 +726,7 @@ a:hover {
 
 .status--accepted,
 .status--approved,
+.status--cargo_ready,
 .status--arrived {
   color: var(--positive);
 }
@@ -964,6 +965,84 @@ legend {
   min-width: 224px;
 }
 
+/* ---------- 발주와 품목 배정 ---------- */
+
+.panel .order-heading {
+  margin-bottom: 4px;
+}
+
+.panel-head .order-number {
+  color: var(--text);
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+.panel-head .order-number:hover {
+  color: var(--signal-ink);
+}
+
+.order-facts {
+  margin: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.order-line-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.order-line-facts dd {
+  overflow-wrap: anywhere;
+}
+
+.order-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.order-form {
+  max-width: 960px;
+}
+
+.order-form .field-row {
+  margin-top: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.order-line-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(7rem, 0.7fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.allocation-help {
+  margin-bottom: 12px;
+}
+
+.allocation-quantity {
+  width: 7rem;
+  text-align: right;
+}
+
+.allocation-quantity[aria-invalid='true'] {
+  border-color: var(--negative);
+}
+
+.allocation-error {
+  color: var(--negative);
+  font-size: 12px;
+}
+
 /* ---------- 로그인 ---------- */
 
 .login {
@@ -1182,6 +1261,21 @@ legend {
 }
 
 @media (max-width: 520px) {
+  .order-form .field-row,
+  .order-line-fields {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .order-form .field-row > *,
+  .order-line-fields .field:nth-of-type(-n+2) {
+    grid-column: 1 / -1;
+  }
+
+  .order-line-fields {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
   .stats {
     gap: 12px;
   }
