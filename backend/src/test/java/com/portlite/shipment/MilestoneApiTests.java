@@ -6,9 +6,13 @@ import static com.portlite.ApiTestSupport.bearer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
@@ -21,7 +25,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** docs/milestone-tracking/api.md 시나리오 */
 @SpringBootTest
@@ -79,6 +86,166 @@ class MilestoneApiTests {
 			.andExpect(jsonPath("$[2].changeType").value("ACTUAL"))
 			.andExpect(jsonPath("$[0].source").value("SYSTEM"))
 			.andExpect(jsonPath("$[0].changedBy").doesNotExist());
+	}
+
+	@Test
+	void 출항을_기록하면_DEPARTED가_되고_배정이_잠긴다() throws Exception {
+		long[] ids = support.approvedShipment(SHIPPER1, ETD);
+		support.actual(operator, ids[0], "DEPARTURE", actual(Instant.now().minusSeconds(60), null, null))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("DEPARTED"))
+			.andExpect(jsonPath("$.milestones[3].state").value("DONE"))
+			.andExpect(jsonPath("$.milestones[3].late").value(false))
+			.andExpect(jsonPath("$.milestones[3].undoable").value(true))
+			.andExpect(jsonPath("$.milestones[3].updatedByRole").value("OPERATOR"))
+			.andExpect(jsonPath("$.milestones[1].state").value("SKIPPED"))
+			.andExpect(jsonPath("$.milestones[2].state").value("SKIPPED"));
+
+		allocate(ids[1]).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALLOCATION_LOCKED"));
+	}
+
+	@Test
+	void 출항_없이_도착만_기록해도_ARRIVED가_되고_출항은_기록_없음이다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		support.actual(operator, shipmentId, "ARRIVAL", actual(Instant.now().minusSeconds(60), null, null))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("ARRIVED"))
+			.andExpect(jsonPath("$.delayed").value(false))
+			.andExpect(jsonPath("$.milestones[3].state").value("SKIPPED"))
+			.andExpect(jsonPath("$.milestones[4].state").value("DONE"));
+	}
+
+	@Test
+	void 도착_예정을_24시간_넘게_늦추면_ETA_지연이다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		Instant eta = Instant.parse(JsonPath.read(shipmentJson(shipmentId), "$.originalEta"));
+
+		support.plan(operator, shipmentId, "ARRIVAL", plan(eta.plus(Duration.ofHours(24)), "PORT_CONGESTION", null))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.delayed").value(false))
+			.andExpect(jsonPath("$.latestEta").value(eta.plus(Duration.ofHours(24)).toString()));
+		support.plan(operator, shipmentId, "ARRIVAL", plan(eta.plus(Duration.ofHours(25)), "PORT_CONGESTION", null))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.delayed").value(true))
+			.andExpect(jsonPath("$.latestEta").value(eta.plus(Duration.ofHours(25)).toString()))
+			.andExpect(jsonPath("$.milestones[4].originalPlannedAt").value(eta.toString()))
+			.andExpect(jsonPath("$.milestones[4].reasonCode").value("PORT_CONGESTION"));
+	}
+
+	@Test
+	void 예정일을_늦추거나_늦게_완료하면_사유가_필요하다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		Instant eta = Instant.parse(JsonPath.read(shipmentJson(shipmentId), "$.originalEta"));
+
+		support.plan(operator, shipmentId, "ARRIVAL", plan(eta.plus(Duration.ofDays(2)), null, null))
+			.andExpect(status().isUnprocessableContent())
+			.andExpect(jsonPath("$.code").value("DELAY_REASON_REQUIRED"));
+		support.plan(operator, shipmentId, "ARRIVAL", plan(eta.plus(Duration.ofDays(2)), "OTHER", " "))
+			.andExpect(status().isUnprocessableContent())
+			.andExpect(jsonPath("$.code").value("DELAY_REASON_REQUIRED"));
+		// 앞당기기·처음 입력은 사유 없이 된다
+		support.plan(operator, shipmentId, "ARRIVAL", plan(eta.minus(Duration.ofDays(1)), null, null))
+			.andExpect(status().isOk());
+
+		Instant threeDaysAgo = Instant.now().minus(Duration.ofDays(3));
+		support.plan(operator, shipmentId, "CARGO_READY", plan(threeDaysAgo, null, null))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.milestones[1].state").value("OVERDUE"));
+		support.actual(operator, shipmentId, "CARGO_READY", actual(Instant.now().minusSeconds(60), null, null))
+			.andExpect(status().isUnprocessableContent())
+			.andExpect(jsonPath("$.code").value("DELAY_REASON_REQUIRED"));
+		support.actual(operator, shipmentId, "CARGO_READY",
+				actual(Instant.now().minusSeconds(60), "SUPPLIER_DELAY", "원자재 입고 지연"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.milestones[1].state").value("DONE"))
+			.andExpect(jsonPath("$.milestones[1].late").value(true))
+			.andExpect(jsonPath("$.milestones[1].note").value("원자재 입고 지연"));
+	}
+
+	@Test
+	void 미래_실제일_완료_단계_예정_변경_부킹_승인_변경은_거부된다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+
+		support.actual(operator, shipmentId, "DEPARTURE", actual(Instant.now().plus(Duration.ofHours(1)), null, null))
+			.andExpect(status().isUnprocessableContent())
+			.andExpect(jsonPath("$.code").value("ACTUAL_IN_FUTURE"));
+		support.plan(operator, shipmentId, "BOOKING_CONFIRMED", plan(Instant.now(), null, null))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("MILESTONE_NOT_EDITABLE"));
+		support.actual(operator, shipmentId, "BOOKING_CONFIRMED", actual(Instant.now(), null, null))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("MILESTONE_NOT_EDITABLE"));
+
+		support.actual(operator, shipmentId, "GATE_IN", actual(Instant.now().minusSeconds(60), null, null))
+			.andExpect(status().isOk());
+		support.plan(operator, shipmentId, "GATE_IN", plan(Instant.now(), null, null))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("MILESTONE_ALREADY_DONE"));
+	}
+
+	@Test
+	void 같은_값을_다시_보내면_200이고_이력이_늘지_않는다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		String at = Instant.now().minusSeconds(60).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString();
+		String body = "{\"actualAt\":\"" + at + "\"}";
+
+		support.actual(operator, shipmentId, "GATE_IN", body).andExpect(status().isOk());
+		int before = changeCount(shipmentId);
+		support.actual(operator, shipmentId, "GATE_IN", body).andExpect(status().isOk());
+		support.plan(operator, shipmentId, "DEPARTURE", plan(ETD.atStartOfDay(ZoneOffset.UTC).toInstant(), null, null))
+			.andExpect(status().isOk());
+		assertThat(changeCount(shipmentId)).isEqualTo(before);
+	}
+
+	@Test
+	void 취소된_선적은_바꿀_수_없다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		mvc.perform(post("/api/shipments/" + shipmentId + "/cancel").header("Authorization", operator))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.milestones[3].editable").value(false));
+
+		support.actual(operator, shipmentId, "DEPARTURE", actual(Instant.now().minusSeconds(60), null, null))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("SHIPMENT_CANCELLED"));
+		support.plan(operator, shipmentId, "CARGO_READY", plan(Instant.now(), null, null))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("SHIPMENT_CANCELLED"));
+	}
+
+	@Test
+	void 모르는_단계_코드나_필수값_누락은_400이다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		support.plan(operator, shipmentId, "LOADING", plan(Instant.now(), null, null)).andExpect(status().isBadRequest());
+		support.plan(operator, shipmentId, "CARGO_READY", "{}").andExpect(status().isBadRequest());
+		support.plan(operator, shipmentId, "CARGO_READY", "{\"plannedAt\":\"" + Instant.now() + "\",\"reasonCode\":\"LATE\"}")
+			.andExpect(status().isBadRequest());
+	}
+
+	private String shipmentJson(long shipmentId) throws Exception {
+		return mvc.perform(MockMvcRequestBuilders.get("/api/shipments/" + shipmentId).header("Authorization", operator))
+			.andReturn().getResponse().getContentAsString();
+	}
+
+	private int changeCount(long shipmentId) throws Exception {
+		return JsonPath.read(mvc.perform(MockMvcRequestBuilders.get("/api/shipments/" + shipmentId + "/milestone-changes")
+			.header("Authorization", operator)).andReturn().getResponse().getContentAsString(), "$.length()");
+	}
+
+	private ResultActions allocate(long bookingId) throws Exception {
+		return mvc.perform(put("/api/bookings/" + bookingId + "/allocations").header("Authorization", operator)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"lines\":[]}"));
+	}
+
+	static String plan(Instant at, String reason, String note) {
+		return "{\"plannedAt\":\"%s\",\"reasonCode\":%s,\"note\":%s}".formatted(at, json(reason), json(note));
+	}
+
+	static String actual(Instant at, String reason, String note) {
+		return "{\"actualAt\":\"%s\",\"reasonCode\":%s,\"note\":%s}".formatted(at, json(reason), json(note));
+	}
+
+	private static String json(String value) {
+		return value == null ? "null" : "\"" + value + "\"";
 	}
 
 }

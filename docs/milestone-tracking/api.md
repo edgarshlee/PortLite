@@ -127,7 +127,7 @@
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | `code` | `MilestoneCode` | 배열은 항상 6개, 단계 순서(plan.md 2장) |
-| `state` | `DONE` \| `SKIPPED` \| `OVERDUE` \| `UPCOMING` | 백엔드가 조회 시각 기준으로 계산(plan.md 4장). 프론트는 다시 계산하지 않는다 |
+| `state` | `DONE` \| `SKIPPED` \| `OVERDUE` \| `UPCOMING` | 백엔드가 조회 시각 기준으로 계산(plan.md 4장). 프론트는 다시 계산하지 않는다. **취소된 선적은 `OVERDUE`가 되지 않는다**(`UPCOMING`) |
 | `late` | boolean | `DONE`이고 `actualAt > originalPlannedAt + 24h`일 때만 `true` |
 | `originalPlannedAt` | instant \| null | 기준선. 처음 예정일이 들어갈 때 정해지고 바뀌지 않는다 |
 | `plannedAt` | instant \| null | 현재 예정일 |
