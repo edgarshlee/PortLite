@@ -18,6 +18,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -40,7 +41,8 @@ class ShipmentService {
 		this.threshold = delay.delayThreshold();
 	}
 
-	@Transactional(readOnly = true)
+	// 선적 행과 마일스톤(지연 로딩)을 한 스냅샷에서 읽는다. READ COMMITTED면 사이에 커밋된 쓰기로 상태와 단계가 어긋난다
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	List<ShipmentResponse> list(CurrentUser user) {
 		List<Shipment> found = user.isOperator() ? shipments.findAllByOrderByIdDesc()
 				: shipments.findByShipperIdOrderByIdDesc(user.id());
@@ -48,7 +50,7 @@ class ShipmentService {
 		return found.stream().map(s -> ShipmentResponse.from(s, now, threshold)).toList();
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	ShipmentResponse get(CurrentUser user, long id) {
 		return shipments.findById(id)
 			.filter(s -> user.canView(s.shipperId))

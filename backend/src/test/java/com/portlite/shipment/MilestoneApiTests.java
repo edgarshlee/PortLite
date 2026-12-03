@@ -199,6 +199,30 @@ class MilestoneApiTests {
 	}
 
 	@Test
+	void 마이크로초보다_정밀한_시각을_다시_보내도_멱등이다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		// 저장은 마이크로초까지라 잘라서 비교하지 않으면 재전송이 "늦춤"으로 보여 422가 났다
+		String planned = plan(Instant.parse("2026-11-01T00:00:00.123456100Z"), null, null);
+		String actual = actual(Instant.parse("2026-11-02T00:00:00.123456100Z"), "SUPPLIER_DELAY", null);
+		String cutoffs = "{\"docCutoffAt\":\"2026-12-08T08:00:00.123456100Z\",\"cargoCutoffAt\":null}";
+
+		support.plan(operator, shipmentId, "CARGO_READY", planned)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.milestones[1].plannedAt").value("2026-11-01T00:00:00.123456Z"));
+		support.cutoffs(operator, shipmentId, cutoffs).andExpect(status().isOk());
+		int before = changeCount(shipmentId);
+		support.plan(operator, shipmentId, "CARGO_READY", planned).andExpect(status().isOk());
+		support.cutoffs(operator, shipmentId, cutoffs).andExpect(status().isOk());
+		assertThat(changeCount(shipmentId)).isEqualTo(before);
+
+		support.actual(operator, shipmentId, "CARGO_READY", actual)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.milestones[1].actualAt").value("2026-11-02T00:00:00.123456Z"));
+		support.actual(operator, shipmentId, "CARGO_READY", actual).andExpect(status().isOk());
+		assertThat(changeCount(shipmentId)).isEqualTo(before + 1);
+	}
+
+	@Test
 	void 취소된_선적은_바꿀_수_없다() throws Exception {
 		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
 		mvc.perform(post("/api/shipments/" + shipmentId + "/cancel").header("Authorization", operator))
