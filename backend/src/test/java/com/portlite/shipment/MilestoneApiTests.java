@@ -2,6 +2,7 @@ package com.portlite.shipment;
 
 import static com.portlite.ApiTestSupport.OPERATOR;
 import static com.portlite.ApiTestSupport.SHIPPER1;
+import static com.portlite.ApiTestSupport.SHIPPER2;
 import static com.portlite.ApiTestSupport.bearer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -289,6 +290,31 @@ class MilestoneApiTests {
 			.andExpect(jsonPath("$[2].source").value("MANUAL"))
 			.andExpect(jsonPath("$[2].changedByRole").value("OPERATOR"))
 			.andExpect(jsonPath("$[2].changedBy").isNumber());
+	}
+
+	@Test
+	void 화주는_본인_선적만_조회하고_변경은_못_한다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		String shipper1 = bearer(mvc, SHIPPER1);
+		String shipper2 = bearer(mvc, SHIPPER2);
+		String changes = "/api/shipments/" + shipmentId + "/milestone-changes";
+
+		mvc.perform(MockMvcRequestBuilders.get(changes).header("Authorization", shipper1)).andExpect(status().isOk());
+		mvc.perform(MockMvcRequestBuilders.get(changes).header("Authorization", shipper2))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("SHIPMENT_NOT_FOUND"));
+		mvc.perform(MockMvcRequestBuilders.get("/api/shipments/" + shipmentId).header("Authorization", shipper2))
+			.andExpect(status().isNotFound());
+
+		support.plan(shipper1, shipmentId, "ARRIVAL", plan(Instant.now(), "PORT_CONGESTION", null))
+			.andExpect(status().isForbidden());
+		support.actual(shipper1, shipmentId, "CARGO_READY", actual(Instant.now(), null, null))
+			.andExpect(status().isForbidden());
+		support.undo(shipper1, shipmentId, "CARGO_READY", "{\"note\":\"x\"}").andExpect(status().isForbidden());
+		support.cutoffs(shipper1, shipmentId, "{}").andExpect(status().isForbidden());
+		support.plan(operator, 999_999_999L, "ARRIVAL", plan(Instant.now(), null, null))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("SHIPMENT_NOT_FOUND"));
 	}
 
 	private String shipmentJson(long shipmentId) throws Exception {
