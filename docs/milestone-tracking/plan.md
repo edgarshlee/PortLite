@@ -4,7 +4,7 @@
 - 기능 번호: 02 (01은 [발주 → 부킹 → 선적 연결](../po-booking-shipment/plan.md))
 - API 명세: [api.md](api.md)
 - 면접용 요약: [../../기능설명-마일스톤.md](../../기능설명-마일스톤.md)
-- 역할: Claude = 계획·API 명세·프론트(F), Codex = 명세 기반 백엔드·테스트·리뷰(B)
+- 역할(오너 결정 2026-12-03): Claude가 백엔드(B)와 프론트(F)를 **별도 세션·별도 워크트리에서 동시에** 만든다. Codex는 리뷰를 맡는다.
 
 ## 1. 목표와 범위
 
@@ -290,9 +290,10 @@ CREATE INDEX shipment_milestone_change_idx ON shipment_milestone_change (shipmen
 
 ### 공유 타입 파일 (계약)
 - 위치: **`frontend/src/milestones.ts`**(신규) + `frontend/src/api.ts`의 `Shipment` 인터페이스 필드 추가. 내용은 [api.md 8장](api.md#8-공유-타입).
-- **Claude(프론트)가 만들고 소유한다.** 백엔드(Codex)가 바꿔야 할 부분은 Claude에게 요청한다. 백엔드 DTO 필드 이름·타입은 이 파일과 1:1로 맞춘다.
+- 백엔드 세션이 `feature/02-milestone-tracking`에 **가장 먼저** 커밋·push하고, 프론트 세션은 이 브랜치를 주기적으로 받아 쓴다. 백엔드 DTO 필드 이름·타입은 이 파일과 1:1로 맞춘다.
+- 계약(api.md, 공유 타입)을 바꾸면 **같은 커밋에서 둘 다** 바꾸고 커밋 메시지에 `[계약 변경]`을 적는다.
 
-### 백엔드 (Codex)
+### 백엔드 (Claude 백엔드 세션)
 테스트 관례는 기존과 같다: `@SpringBootTest` + MockMvc + Testcontainers(PostgreSQL), 메서드명은 한국어 문장, 동시성은 `CountDownLatch` + `ExecutorService`(`AllocationConcurrencyTests` 참고). 선적 준비는 `shipment` 테스트 패키지에 `ShipmentTestSupport`(견적 → 부킹 → 운영자 승인 → 선적 id)를 `OrderTestSupport`처럼 만든다.
 
 | # | 작업 | 완료 기준(테스트) |
@@ -303,12 +304,12 @@ CREATE INDEX shipment_milestone_change_idx ON shipment_milestone_change (shipmen
 | B4 | 되돌리기 `POST …/undo`, 마감 `PUT …/cutoffs`, 이력 `GET …/milestone-changes` | 출항 되돌리기 → `BOOKED`, 배정 다시 가능; 가장 뒤가 아닌 단계 되돌리기 → `409 MILESTONE_UNDO_NOT_ALLOWED`; SYSTEM 기록 되돌리기 → 409; 메모 없음 → 400; 마감 변경 이력 2행(서류·반입); 이력 최신순, `changedByRole=OPERATOR` |
 | B5 | 권한 | 화주 본인 선적 조회 200, 다른 화주 `404 SHIPMENT_NOT_FOUND`, 화주가 변경 API 호출 `403` |
 | B6 | 동시성 | 같은 선적에 출항 기록과 취소를 동시 실행 → 결과가 (`DEPARTED` + 취소 409) 또는 (`CANCELLED` + 기록 409) 둘 중 하나, 이력과 상태가 일치 |
-| B7 | `domain-model.md` 갱신 | `ModularityTests` 포함 전체 테스트 통과 |
+| B7 | `domain-model.md` 갱신 + 지연 데모 시드(13장) | `ModularityTests` 포함 전체 테스트 통과 |
 
-### 프론트엔드 (Claude)
+### 프론트엔드 (Claude 프론트 세션)
 | # | 작업 | 완료 기준 |
 |---|------|-----------|
-| F0 | `milestones.ts` 생성, `api.ts`의 `Shipment`에 필드 추가 | **B1보다 먼저** 커밋. Codex가 DTO를 맞출 기준 |
+| F0 | `milestones.ts` 생성, `api.ts`의 `Shipment`에 필드 추가 | 백엔드 세션이 **B1보다 먼저** 커밋·push. DTO를 맞출 기준 |
 | F1 | 순수 함수 `milestoneView()`(state → `data-state`, 다음 단계, 남은/지난 일수, 마감 임박 48h) + mock 응답(api.md 9장) | `milestones.test.ts`(vitest) |
 | F2 | `Milestones` 컴포넌트를 4단계(상태 기반) → **6단계(데이터 기반)** 로 확장. 선적 목록·개요·부킹 카드에 적용. 지연 배지 = `delayed` 또는 `OVERDUE` 단계 있음 | 목록에서 ETD/ETA 예정 vs 실제, 변경 시 "최초 MM-DD" 표시 |
 | F3 | 부킹 배정 화면 운송 맥락 열: 마감 상자(서류·반입, 남은 일수), 세로 마일스톤(예정/실제/지연/사유), DESIGN.md 7장 순서 | 선적 없는 `PENDING` 부킹은 기존처럼 ETD만 |
@@ -340,9 +341,10 @@ flowchart LR
 ```
 
 1. 오너가 이 문서·api.md·열린 질문을 확정한다.
-2. Claude가 F0(계약 파일)을 먼저 커밋한다. 이후 백엔드·프론트 병렬.
-3. Codex는 B1 → B7 순서로, 단계마다 테스트 통과 후 커밋. 계약과 다른 점이 생기면 구현 전에 Claude에게 요청한다.
-4. Claude는 mock으로 F1~F4, B4 완료 후 F5. Codex가 프론트 PR을 리뷰한다.
+2. 백엔드 세션이 F0(계약 파일)을 먼저 커밋·push한다. 이후 백엔드·프론트 세션 병렬.
+3. 백엔드 세션은 B1 → B7 순서로, 단계마다 테스트 통과 후 커밋·push. 계약을 바꾸면 api.md와 공유 타입을 한 커밋에서 함께 바꾸고 `[계약 변경]`을 적는다.
+4. 프론트 세션은 mock으로 F1~F4, B4 완료 후 F5. 프론트 화면 파일은 프론트 세션만 고친다.
+5. Codex가 두 세션의 PR을 리뷰한다.
 
 ## 12. 열린 질문
 
@@ -357,4 +359,19 @@ flowchart LR
 | 5 | 서류 마감이 지나면 배정을 잠글까? | **잠그지 않음.** 잠금은 지금처럼 출항 기준, 마감은 경고만 |
 | 6 | 예정일 입력 단위: 날짜만 / 날짜+시각 | **날짜+시각(UTC 저장).** 마감이 시각 단위라 같은 형식으로 맞춘다. 화면 표 `MM-DD`, 상세 `YYYY-MM-DD HH:mm` |
 | 7 | M3에서 선사 값과 수기 값이 충돌하면? | **선사 값이 덮고 이력에 둘 다 남긴다.** M3에서 확정 |
-| 8 | 데모 시드로 "지연된 선적" 예시를 넣을까? | **넣지 않음.** 데모는 화면에서 예정일을 과거로 바꿔 시연. 필요하면 B7에 시드 추가 |
+| 8 | 데모 시드로 "지연된 선적" 예시를 넣을까? | ~~넣지 않음~~ → **오너 결정: 넣는다.** 면접 시연에서 ETA 지연·단계 `OVERDUE`·늦은 완료가 바로 보이게 한다(13장) |
+
+1~7번은 기본값으로 확정(오너 2026-12-03).
+
+## 13. 지연 데모 시드 (열린 질문 8 결정)
+
+`V11__seed_demo_delayed_shipments.sql`. `shipper1`의 견적·부킹(승인)·선적 2건을 만들고 마일스톤·이력을 채운다. 시각은 **마이그레이션 실행 시각(`now()`) 기준 상대값**이라 새 DB로 띄우면 언제 시연해도 같은 모습이다. 테스트는 이 시드에 의존하지 않는다(V9와 같다).
+
+| 선적 | 상태 | 보이는 것 |
+|------|------|-----------|
+| 1. 선전 → LA, 출항 전 | `BOOKED`, `delayed=true` | 공급사 출고 예정 −5일 → −3일(`SUPPLIER_DELAY`), 실제 없음 → **`OVERDUE`**. 도착 예정 +20일 → +23일(`PORT_CONGESTION`) → **ETA 지연**. 서류 마감 +1일, 반입 마감 +2일(임박) |
+| 2. 부산 → 로테르담, 늦게 출항 | `DEPARTED` | 공급사 출고·반입 정시 완료. 출항 예정 −7일, 실제 −5일(`VESSEL_SCHEDULE`) → 출항 **`DONE` + `late`**. 배정 잠금 |
+
+- 이력: 생성 시 SYSTEM 3행 + 운영자(MANUAL) 변경마다 1행.
+- 시간이 많이 지나면(예: 3일 뒤) 선적 1의 출항 예정도 `OVERDUE`가 된다. 시연 직전에 DB를 새로 띄우면 처음 모습으로 돌아간다.
+- shortcut: 데모 데이터가 모든 환경에 생성됨(V2·V9와 같음), 운영 배포 시 프로파일별 location으로 분리.

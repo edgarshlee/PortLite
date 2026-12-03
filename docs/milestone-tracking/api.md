@@ -1,7 +1,7 @@
 # 화물 마일스톤 추적·지연 감지: API 명세
 
 - 계획·규칙: [plan.md](plan.md) (단계 규칙 3장, 지연 판정 4장, 권한 5장)
-- 공유 타입: [`frontend/src/milestones.ts`](#8-공유-타입) + `frontend/src/api.ts`의 `Shipment` — **Claude(프론트)가 소유**. 백엔드 DTO는 이 문서와 1:1로 맞추고, 바꿔야 하면 구현 전에 Claude에게 요청한다.
+- 공유 타입: [`frontend/src/milestones.ts`](#8-공유-타입) + `frontend/src/api.ts`의 `Shipment` — 백엔드 세션이 브랜치에 **가장 먼저** 커밋하고 프론트 세션이 받아 쓴다. 백엔드 DTO는 이 문서와 1:1로 맞추고, 바꾸면 이 문서와 공유 타입을 같은 커밋에서 바꾸고 커밋 메시지에 `[계약 변경]`을 적는다.
 
 ## 1. 공통
 
@@ -408,7 +408,7 @@ export const DELAY_REASON_LABELS: Record<DelayReason, string> = {
 }
 ```
 
-### 백엔드 대응 (Codex)
+### 백엔드 대응
 - 기존 관례대로 서비스 안의 record로 둔다: `ShipmentService.ShipmentResponse`에 필드 추가, `MilestoneService.MilestoneResponse`, `MilestoneService.MilestoneChangeResponse`.
 - 요청 record는 `MilestoneController` 안에: `PlanRequest(@NotNull Instant plannedAt, DelayReason reasonCode, @Size(max = 500) String note)`, `ActualRequest(@NotNull Instant actualAt, …)`, `UndoRequest(@NotBlank @Size(max = 500) String note)`, `CutoffsRequest(Instant docCutoffAt, Instant cargoCutoffAt)`.
 - enum은 이름 그대로 직렬화(`MilestoneCode`, `DelayReason`, `ChangeSource`). 필드 이름·타입·null 여부는 위 TS와 1:1.
