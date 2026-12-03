@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -143,6 +144,7 @@ class Shipment {
 	/** 예정일 입력·변경. 늦추면 사유 필수 */
 	void plan(MilestoneCode code, Instant at, DelayReason reason, String note, Actor actor, Instant now,
 			Duration threshold) {
+		at = dbPrecision(at);
 		ShipmentMilestone m = editableMilestone(code);
 		if (m.actualAt != null) {
 			throw new BusinessException(HttpStatus.CONFLICT, "MILESTONE_ALREADY_DONE",
@@ -152,7 +154,7 @@ class Shipment {
 			return;
 		}
 		boolean postponed = m.plannedAt != null && at.isAfter(m.plannedAt);
-		checkReason(postponed, reason, note, "예정일을 늦추려면 지연 사유가 필요합니다: %s %s (%s → %s)"
+		checkReason(postponed && actor.source() != ChangeSource.CARRIER, reason, note, "예정일을 늦추려면 지연 사유가 필요합니다: %s %s (%s → %s)"
 			.formatted(shipmentNo, code, m.plannedAt, at));
 		Instant before = m.plannedAt;
 		m.plannedAt = at;
@@ -171,6 +173,7 @@ class Shipment {
 	/** 실제일 기록·정정. 순서는 강제하지 않는다. 기준선 + 기준값을 넘으면 사유 필수 */
 	void recordActual(MilestoneCode code, Instant at, DelayReason reason, String note, Actor actor, Instant now,
 			Duration threshold) {
+		at = dbPrecision(at);
 		ShipmentMilestone m = editableMilestone(code);
 		if (at.equals(m.actualAt)) {
 			return;
@@ -179,7 +182,7 @@ class Shipment {
 			throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "ACTUAL_IN_FUTURE",
 					"실제일은 미래일 수 없습니다: %s %s (%s)".formatted(shipmentNo, code, at));
 		}
-		checkReason(MilestoneState.late(m.originalPlannedAt, at, threshold), reason, note,
+		checkReason(MilestoneState.late(m.originalPlannedAt, at, threshold) && actor.source() != ChangeSource.CARRIER, reason, note,
 				"처음 예정보다 늦게 완료했으면 지연 사유가 필요합니다: %s %s (예정 %s, 실제 %s)"
 					.formatted(shipmentNo, code, m.originalPlannedAt, at));
 		Instant before = m.actualAt;
@@ -206,6 +209,8 @@ class Shipment {
 
 	/** 서류·반입 마감 전체 교체. null이면 지운다 */
 	void changeCutoffs(Instant doc, Instant cargo, Actor actor, Instant now) {
+		doc = dbPrecision(doc);
+		cargo = dbPrecision(cargo);
 		ensureActive();
 		if (!Objects.equals(docCutoffAt, doc)) {
 			changes.add(new MilestoneChange("DOC_CUTOFF", ChangeType.PLAN, docCutoffAt, doc, null, null, actor, now));
@@ -257,6 +262,12 @@ class Shipment {
 		}
 	}
 
+	/** PostgreSQL timestamptz는 마이크로초까지 저장한다. 같은 값 재전송(멱등) 비교가 저장 전후로 같도록 먼저 자른다 */
+	static Instant dbPrecision(Instant at) {
+		return at == null ? null : at.truncatedTo(ChronoUnit.MICROS);
+	}
+
+	/** 사람 입력만 사유를 요구한다. 선사 값(M3)은 사유 없이 올 수 있다(plan.md 10장) */
 	private static void checkReason(boolean required, DelayReason reason, String note, String detail) {
 		if (required && reason == null) {
 			throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "DELAY_REASON_REQUIRED", detail);

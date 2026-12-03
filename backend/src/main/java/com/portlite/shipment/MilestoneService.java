@@ -11,6 +11,7 @@ import com.portlite.shipment.ShipmentService.ShipmentResponse;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 마일스톤 명령·이력 조회. 명령은 선적 행을 잠근 뒤 애그리거트 메서드를 부른다(plan.md 6장). */
@@ -33,8 +34,8 @@ class MilestoneService {
 	@Transactional
 	ShipmentResponse plan(CurrentUser user, long id, MilestoneCode code, Instant plannedAt, DelayReason reason,
 			String note) {
-		Instant now = Instant.now();
 		Shipment shipment = lock(id);
+		Instant now = now();
 		shipment.plan(code, plannedAt, reason, note, Actor.manual(user), now, threshold);
 		return ShipmentResponse.from(shipment, now, threshold);
 	}
@@ -43,8 +44,8 @@ class MilestoneService {
 	@Transactional
 	ShipmentResponse recordActual(CurrentUser user, long id, MilestoneCode code, Instant actualAt, DelayReason reason,
 			String note) {
-		Instant now = Instant.now();
 		Shipment shipment = lock(id);
+		Instant now = now();
 		shipment.recordActual(code, actualAt, reason, note, Actor.manual(user), now, threshold);
 		return ShipmentResponse.from(shipment, now, threshold);
 	}
@@ -52,8 +53,8 @@ class MilestoneService {
 	@PreAuthorize("hasRole('OPERATOR')")
 	@Transactional
 	ShipmentResponse undo(CurrentUser user, long id, MilestoneCode code, String note) {
-		Instant now = Instant.now();
 		Shipment shipment = lock(id);
+		Instant now = now();
 		shipment.undoActual(code, note, Actor.manual(user), now, threshold);
 		return ShipmentResponse.from(shipment, now, threshold);
 	}
@@ -61,16 +62,21 @@ class MilestoneService {
 	@PreAuthorize("hasRole('OPERATOR')")
 	@Transactional
 	ShipmentResponse changeCutoffs(CurrentUser user, long id, Instant docCutoffAt, Instant cargoCutoffAt) {
-		Instant now = Instant.now();
 		Shipment shipment = lock(id);
+		Instant now = now();
 		shipment.changeCutoffs(docCutoffAt, cargoCutoffAt, Actor.manual(user), now);
 		return ShipmentResponse.from(shipment, now, threshold);
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	List<MilestoneChangeResponse> changes(CurrentUser user, long id) {
 		shipments.findById(id).filter(s -> user.canView(s.shipperId)).orElseThrow(ShipmentService::notFound);
 		return changes.findByShipmentIdOrderByIdDesc(id).stream().map(MilestoneChangeResponse::from).toList();
+	}
+
+	/** 잠금을 잡은 뒤 읽어 잠금 순서와 기록 시각(latestEtaAsOf·이력) 순서를 맞춘다 */
+	private static Instant now() {
+		return Shipment.dbPrecision(Instant.now());
 	}
 
 	private Shipment lock(long id) {
