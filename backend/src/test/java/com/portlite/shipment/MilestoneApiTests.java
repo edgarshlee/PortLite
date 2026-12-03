@@ -221,6 +221,76 @@ class MilestoneApiTests {
 			.andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void 출항을_되돌리면_BOOKED로_돌아가고_배정을_다시_바꿀_수_있다() throws Exception {
+		long[] ids = support.approvedShipment(SHIPPER1, ETD);
+		support.actual(operator, ids[0], "DEPARTURE", actual(Instant.now().minusSeconds(60), null, null))
+			.andExpect(status().isOk());
+
+		support.undo(operator, ids[0], "DEPARTURE", "{\"note\":\"다른 선적에 넣을 기록을 잘못 입력\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("BOOKED"))
+			.andExpect(jsonPath("$.milestones[3].actualAt").doesNotExist())
+			.andExpect(jsonPath("$.milestones[3].state").value("UPCOMING"))
+			.andExpect(jsonPath("$.milestones[3].undoable").value(false));
+		allocate(ids[1]).andExpect(status().isOk());
+
+		mvc.perform(MockMvcRequestBuilders.get("/api/shipments/" + ids[0] + "/milestone-changes").header("Authorization", operator))
+			.andExpect(jsonPath("$[0].changeType").value("UNDO"))
+			.andExpect(jsonPath("$[0].afterAt").doesNotExist())
+			.andExpect(jsonPath("$[0].beforeAt").exists())
+			.andExpect(jsonPath("$[0].note").value("다른 선적에 넣을 기록을 잘못 입력"));
+	}
+
+	@Test
+	void 가장_뒤_완료_단계가_아니거나_시스템_기록이거나_실제일이_없으면_되돌릴_수_없다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		String note = "{\"note\":\"되돌림\"}";
+		support.actual(operator, shipmentId, "GATE_IN", actual(Instant.now().minusSeconds(120), null, null));
+		support.actual(operator, shipmentId, "DEPARTURE", actual(Instant.now().minusSeconds(60), null, null))
+			.andExpect(jsonPath("$.milestones[2].undoable").value(false))
+			.andExpect(jsonPath("$.milestones[3].undoable").value(true));
+
+		support.undo(operator, shipmentId, "GATE_IN", note)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("MILESTONE_UNDO_NOT_ALLOWED"));
+		support.undo(operator, shipmentId, "BOOKING_CONFIRMED", note)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("MILESTONE_UNDO_NOT_ALLOWED"));
+		support.undo(operator, shipmentId, "CARGO_READY", note)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("MILESTONE_UNDO_NOT_ALLOWED"));
+		support.undo(operator, shipmentId, "DEPARTURE", "{\"note\":\" \"}").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 마감을_바꾸면_바뀐_값마다_이력이_남고_이력은_최신순이다() throws Exception {
+		long shipmentId = support.approvedShipment(SHIPPER1, ETD)[0];
+		String body = "{\"docCutoffAt\":\"2026-12-08T08:00:00Z\",\"cargoCutoffAt\":\"2026-12-09T03:00:00Z\"}";
+
+		support.cutoffs(operator, shipmentId, body)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.docCutoffAt").value("2026-12-08T08:00:00Z"))
+			.andExpect(jsonPath("$.cargoCutoffAt").value("2026-12-09T03:00:00Z"));
+		support.cutoffs(operator, shipmentId, body).andExpect(status().isOk());
+		support.cutoffs(operator, shipmentId, "{\"docCutoffAt\":\"2026-12-08T08:00:00Z\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.cargoCutoffAt").doesNotExist());
+
+		mvc.perform(MockMvcRequestBuilders.get("/api/shipments/" + shipmentId + "/milestone-changes").header("Authorization", operator))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(6))
+			.andExpect(jsonPath("$[0].subject").value("CARGO_CUTOFF"))
+			.andExpect(jsonPath("$[0].beforeAt").value("2026-12-09T03:00:00Z"))
+			.andExpect(jsonPath("$[0].afterAt").doesNotExist())
+			.andExpect(jsonPath("$[1].subject").value("CARGO_CUTOFF"))
+			.andExpect(jsonPath("$[2].subject").value("DOC_CUTOFF"))
+			.andExpect(jsonPath("$[2].changeType").value("PLAN"))
+			.andExpect(jsonPath("$[2].source").value("MANUAL"))
+			.andExpect(jsonPath("$[2].changedByRole").value("OPERATOR"))
+			.andExpect(jsonPath("$[2].changedBy").isNumber());
+	}
+
 	private String shipmentJson(long shipmentId) throws Exception {
 		return mvc.perform(MockMvcRequestBuilders.get("/api/shipments/" + shipmentId).header("Authorization", operator))
 			.andReturn().getResponse().getContentAsString();
