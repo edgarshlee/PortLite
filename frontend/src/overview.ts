@@ -1,4 +1,5 @@
 import type { Booking, Quote, Shipment } from './api'
+import { isDelayed } from './milestoneView'
 
 const HOUR = 60 * 60 * 1000
 
@@ -28,7 +29,7 @@ export function summarize(quotes: Quote[], bookings: Booking[], shipments: Shipm
     pendingBookings: bookings.filter((b) => b.status === 'PENDING'),
     decidedLastDay: bookings.filter((b) => b.decidedAt && t - new Date(b.decidedAt).getTime() <= 24 * HOUR),
     activeShipments,
-    delayedShipments: activeShipments.filter((s) => s.delayed),
+    delayedShipments: activeShipments.filter(isDelayed),
     arrivedShipments: shipments.filter((s) => s.status === 'ARRIVED'),
   }
 }

@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
 import type { Booking, Quote, Shipment } from '../api'
 import { useAuth } from '../auth'
-import { ErrorNote, Lane, Loading, Milestones, PageHeader, StatusBadge } from '../components'
+import { DelayBadge, ErrorNote, Lane, Loading, Milestones, PageHeader, StatusBadge } from '../components'
 import { formatAmount, formatDateTime } from '../format'
 import { useApi } from '../hooks'
+import { isDelayed } from '../milestoneView'
 import { EXPIRING_WINDOW_HOURS, summarize, timeLeft, type Overview } from '../overview'
 
 /** 첫 화면. 처리할 일과 문제가 있는 건을 숫자로 먼저 보여주고, 바로 아래에 해당 건을 나열한다. */
@@ -159,11 +160,11 @@ function ActiveShipments({ shipments, compact }: { shipments: Shipment[]; compac
           {shown.map((shipment) => (
             <li key={shipment.id} className={`shipment-row${compact ? ' shipment-row--compact' : ''}`}>
               <span>
-                <span className="strong">{shipment.shipmentNo}</span>
+                <Link className="strong" to={`/shipments/${shipment.id}`}>{shipment.shipmentNo}</Link>
                 <span className="meta"> 도착 예정 {shipment.latestEta.slice(0, 10)}</span>
               </span>
               <Lane pol={shipment.pol} pod={shipment.pod} />
-              {compact ? <StatusBadge status={shipment.status} /> : <Milestones status={shipment.status} delayed={shipment.delayed} />}
+              {compact ? <span className="milestones-wrap"><StatusBadge status={shipment.status} />{isDelayed(shipment) && <DelayBadge />}</span> : <Milestones shipment={shipment} />}
             </li>
           ))}
         </ul>

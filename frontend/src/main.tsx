@@ -13,6 +13,7 @@ import { OverviewPage } from './pages/OverviewPage'
 import { QuoteDetailPage } from './pages/QuoteDetailPage'
 import { QuoteListPage } from './pages/QuoteListPage'
 import { QuoteNewPage } from './pages/QuoteNewPage'
+import { ShipmentDetailPage } from './pages/ShipmentDetailPage'
 import { ShipmentListPage } from './pages/ShipmentListPage'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles.css'
@@ -30,6 +31,7 @@ const router = createBrowserRouter([
       { path: '/orders', element: <OrderListPage /> },
       { path: '/orders/:id', element: <OrderDetailPage /> },
       { path: '/shipments', element: <ShipmentListPage /> },
+      { path: '/shipments/:id', element: <ShipmentDetailPage /> },
     ],
   },
   {

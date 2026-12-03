@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { activeNavPath } from './allocation'
-import type { ApiError, Role, ShipmentStatus } from './api'
+import type { ApiError, Role, Shipment } from './api'
 import { useAuth } from './auth'
 import { STATUS_LABELS, type AnyStatus } from './format'
 import { usePorts } from './hooks'
+import { cutoffTone, fullDateTime, isDelayed, milestoneSteps, relativeTime, rescheduledFrom, stepDate } from './milestoneView'
+import { DELAY_REASON_LABELS } from './milestones'
 
 /**
  * 항로 표기. 목록에서는 회색 선으로 조용히, 견적 상세(large)에서는 신호 주황으로 그어
@@ -35,26 +37,70 @@ export function StatusBadge({ status }: { status: AnyStatus }) {
   return <span className={`status status--${status.toLowerCase()}`}>{STATUS_LABELS[status]}</span>
 }
 
-const STOPS: { key: ShipmentStatus; label: string }[] = [
-  { key: 'BOOKED', label: '예약' },
-  { key: 'DEPARTED', label: '출항' },
-  { key: 'ARRIVED', label: '도착' },
-]
+/** 지연 배지: 색만으로 구분하지 않도록 글자를 함께 쓴다. */
+export const DelayBadge = () => <span className="status status--rejected">지연</span>
 
-/** 선적 진행선. 지나온 구간은 파란 실선, 남은 구간은 점선, 다음 단계는 빈 원으로 그린다. */
-export function Milestones({ status, delayed, vertical }: { status: ShipmentStatus; delayed?: boolean; vertical?: boolean }) {
-  if (status === 'CANCELLED') return <StatusBadge status="CANCELLED" />
-  const reached = STOPS.findIndex((stop) => stop.key === status)
+/**
+ * 선적 6단계 진행선. 지나온 구간은 파란 실선, 남은 구간은 점선, 다음 단계는 빈 원, 지연은 빨간 원.
+ * vertical은 운송 열·선적 상세용 세로 타임라인으로 예정/실제/사유까지 보여준다.
+ */
+export function Milestones({ shipment, vertical }: { shipment: Shipment; vertical?: boolean }) {
+  if (shipment.status === 'CANCELLED') return <StatusBadge status="CANCELLED" />
+  const steps = milestoneSteps(shipment.milestones)
+  const done = steps.filter((s) => s.state === 'done').length
+  const next = steps.find((s) => s.state === 'next' || s.state === 'late')
+  const summary = `진행 상황: 6단계 중 ${done} 완료${next ? `, 다음 ${next.label}` : ''}`
+  if (vertical) {
+    return (
+      <ol className="timeline" aria-label={summary}>
+        {steps.map(({ milestone: m, label, state, skipped }) => {
+          const from = rescheduledFrom(m)
+          return (
+            <li key={m.code} data-state={state}>
+              <div className="step">{label} <span>{state === 'late' ? `${stepDate(m)} · 지연` : stepDate(m)}</span></div>
+              {(skipped || m.late || from || m.reasonCode) && (
+                <p className="meta">
+                  {[skipped && '기록 없음', m.late && '최초 예정보다 늦게 완료', from && `최초 ${from}`,
+                    m.reasonCode && DELAY_REASON_LABELS[m.reasonCode]].filter(Boolean).join(' · ')}
+                </p>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    )
+  }
   return (
     <div className="milestones-wrap">
-      <ol className={`milestones${vertical ? ' milestones--vertical' : ''}`} aria-label={`진행 상황: ${STATUS_LABELS[status]}`}>
-        {STOPS.map((stop, index) => (
-          <li key={stop.key} data-state={index <= reached ? 'done' : index === reached + 1 ? 'next' : 'todo'}>
-            {stop.label}
-          </li>
+      <ol className="milestones" aria-label={summary}>
+        {steps.map(({ milestone: m, label, state }) => (
+          <li key={m.code} data-state={state} title={`${label} ${stepDate(m)}`}>{label}</li>
         ))}
       </ol>
-      {delayed && <span className="status status--rejected">지연</span>}
+      {isDelayed(shipment) && <DelayBadge />}
+    </div>
+  )
+}
+
+/**
+ * 서류·반입 마감 상자. 출항 전에 48시간 안이면 황토(임박), 지났으면 빨강, 그 밖은 조용한 회색.
+ * 마감은 완료 개념이 없는 기한이라 마일스톤과 따로 보여준다(plan.md 2장).
+ */
+export function CutoffBox({ shipment, now = new Date() }: { shipment: Shipment; now?: Date }) {
+  const items = ([['서류 마감', shipment.docCutoffAt], ['반입 마감', shipment.cargoCutoffAt]] as [string, string | null][])
+    .filter((item): item is [string, string] => item[1] !== null)
+  if (!items.length) return <p className="deadline deadline--later"><Icon name="clock" /><span>서류·반입 마감이 아직 정해지지 않았습니다.</span></p>
+  const tones = items.map(([, at]) => cutoffTone(at, now))
+  // 출항 뒤의 마감은 지난 기록일 뿐이라 경고하지 않는다
+  const tone = shipment.status !== 'BOOKED' ? 'later' : tones.includes('soon') ? 'soon' : tones.every((t) => t === 'passed') ? 'passed' : 'later'
+  return (
+    <div className={`deadline deadline--${tone}`} role="note">
+      <Icon name="clock" />
+      <ul>
+        {items.map(([label, at]) => (
+          <li key={label}><b>{label} {fullDateTime(at).slice(5)}</b> · {relativeTime(at, now)}</li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -91,6 +137,7 @@ const ICONS = {
   close: <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />,
   alert: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.8v3.6M8 11v.1" strokeLinecap="round" /></>,
   plus: <path d="M8 3v10M3 8h10" strokeLinecap="round" />,
+  clock: <><circle cx="8" cy="8" r="6.2" /><path d="M8 4.5V8l2.5 1.5" strokeLinecap="round" /></>,
   box: <path d="M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6" strokeLinejoin="round" />,
 }
 
