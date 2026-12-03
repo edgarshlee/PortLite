@@ -18,9 +18,6 @@ import { ShipmentListPage } from './pages/ShipmentListPage'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles.css'
 
-// shortcut: 백엔드 마일스톤 API 전 개발용 mock, 실연동(F5) 후 src/mock과 이 줄을 지운다
-if (import.meta.env.VITE_MILESTONE_MOCK === '1') await import('./mock/milestoneMock')
-
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   {

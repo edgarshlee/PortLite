@@ -83,7 +83,7 @@ export function Milestones({ shipment, vertical }: { shipment: Shipment; vertica
 }
 
 /**
- * 서류·반입 마감 상자. 48시간 안이면 황토(임박), 지났으면 빨강, 그 밖은 조용한 회색.
+ * 서류·반입 마감 상자. 출항 전에 48시간 안이면 황토(임박), 지났으면 빨강, 그 밖은 조용한 회색.
  * 마감은 완료 개념이 없는 기한이라 마일스톤과 따로 보여준다(plan.md 2장).
  */
 export function CutoffBox({ shipment, now = new Date() }: { shipment: Shipment; now?: Date }) {
@@ -91,7 +91,8 @@ export function CutoffBox({ shipment, now = new Date() }: { shipment: Shipment; 
     .filter((item): item is [string, string] => item[1] !== null)
   if (!items.length) return <p className="deadline deadline--later"><Icon name="clock" /><span>서류·반입 마감이 아직 정해지지 않았습니다.</span></p>
   const tones = items.map(([, at]) => cutoffTone(at, now))
-  const tone = tones.includes('soon') ? 'soon' : tones.every((t) => t === 'passed') ? 'passed' : 'later'
+  // 출항 뒤의 마감은 지난 기록일 뿐이라 경고하지 않는다
+  const tone = shipment.status !== 'BOOKED' ? 'later' : tones.includes('soon') ? 'soon' : tones.every((t) => t === 'passed') ? 'passed' : 'later'
   return (
     <div className={`deadline deadline--${tone}`} role="note">
       <Icon name="clock" />

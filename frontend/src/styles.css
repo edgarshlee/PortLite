@@ -2538,6 +2538,17 @@ legend {
 
 .shipment-summary .milestones-wrap {
   flex: 1 1 400px;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+
+.shipment-detail .panel-head {
+  flex-wrap: wrap;
+}
+
+.shipment-detail .panel-head h2 {
+  white-space: nowrap;
 }
 
 .shipment-summary .milestone-form {
@@ -2548,10 +2559,6 @@ legend {
 
 .shipment-summary .milestone-form > :is(.error-note, .meta, .actions) {
   grid-column: 1 / -1;
-}
-
-.card-top .status + .status {
-  margin-left: 0;
 }
 
 .milestone-table tbody th {

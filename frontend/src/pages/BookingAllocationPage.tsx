@@ -38,11 +38,10 @@ export function BookingAllocationPage() {
                   <Icon name="box" />
                   <span className="card-title code">{b.bookingNo}</span>
                   <StatusBadge status={b.status} />
-                  {delayed.has(b.id) && <DelayBadge />}
                 </div>
                 <Lane pol={b.pol} pod={b.pod} />
                 <div className="card-foot">
-                  <span>{b.shipment?.shipmentNo ?? '선적 없음'}</span>
+                  <span>{b.shipment?.shipmentNo ?? '선적 없음'}{delayed.has(b.id) && <span className="late-mark"> · 지연</span>}</span>
                   <span>ETD {b.etd}</span>
                 </div>
               </Link>
