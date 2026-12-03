@@ -6,7 +6,7 @@ const NOW = new Date('2026-12-01T00:00:00Z')
 
 const quote = (id: number, status: Quote['status'], validUntil: string) => ({ id, status, validUntil }) as Quote
 const booking = (id: number, status: Booking['status'], decidedAt: string | null = null) => ({ id, status, decidedAt }) as Booking
-const shipment = (id: number, status: Shipment['status'], delayed = false) => ({ id, status, delayed }) as Shipment
+const shipment = (id: number, status: Shipment['status'], delayed = false) => ({ id, status, delayed, milestones: [] }) as unknown as Shipment
 
 describe('summarize', () => {
   it('수락 가능한 견적 중 48시간 안에 만료되는 것만 기한 순으로 고른다', () => {
