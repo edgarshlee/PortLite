@@ -126,9 +126,9 @@ export function ShipmentDetailPage() {
                       {editable && (
                         <td>
                           <div className="row-actions">
-                          {m.editable && !m.actualAt && <button type="button" className="button button--small" onClick={() => startEdit({ kind: 'plan', milestone: m })}>예정 변경</button>}
-                          {m.editable && <button type="button" className="button button--small" onClick={() => startEdit({ kind: 'actual', milestone: m })}>{m.actualAt ? '실제 정정' : '실제 기록'}</button>}
-                          {m.undoable && <button type="button" className="button button--small" onClick={() => startEdit({ kind: 'undo', milestone: m })}>되돌리기</button>}
+                          {m.editable && !m.actualAt && <button type="button" className="button button--small" aria-label={`${label} 예정 변경`} onClick={() => startEdit({ kind: 'plan', milestone: m })}>예정 변경</button>}
+                          {m.editable && <button type="button" className="button button--small" aria-label={`${label} ${m.actualAt ? '실제 정정' : '실제 기록'}`} onClick={() => startEdit({ kind: 'actual', milestone: m })}>{m.actualAt ? '실제 정정' : '실제 기록'}</button>}
+                          {m.undoable && <button type="button" className="button button--small" aria-label={`${label} 되돌리기`} onClick={() => startEdit({ kind: 'undo', milestone: m })}>되돌리기</button>}
                           </div>
                         </td>
                       )}
@@ -283,7 +283,7 @@ function MilestoneForm({ shipment, milestone: m, kind, ...props }: FormProps & {
         {kind !== 'undo' && (
           <label className="field">
             <span>{kind === 'plan' ? '예정 일시 (UTC)' : '실제 일시 (UTC)'}</span>
-            <input type="datetime-local" name="at" required value={at} max={kind === 'actual' ? toInputValue(new Date().toISOString()) : undefined}
+            <input type="datetime-local" name="at" required autoFocus value={at} max={kind === 'actual' ? toInputValue(new Date().toISOString()) : undefined}
               aria-invalid={invalid('at') || undefined} aria-describedby={invalid('at') ? `${formId}-at-error` : undefined}
               onChange={(e) => setAt(e.target.value)} />
             {fieldError('at')}
@@ -303,7 +303,7 @@ function MilestoneForm({ shipment, milestone: m, kind, ...props }: FormProps & {
         )}
         <label className="field field--wide">
           <span>메모{kind === 'undo' || reason === 'OTHER' ? ' (필수)' : ''}</span>
-          <input type="text" name="note" maxLength={500} value={note} required={kind === 'undo' || reason === 'OTHER'}
+          <input type="text" name="note" maxLength={500} autoFocus={kind === 'undo'} value={note} required={kind === 'undo' || reason === 'OTHER'}
             aria-invalid={invalid('note') || undefined} aria-describedby={invalid('note') ? `${formId}-note-error` : undefined}
             onChange={(e) => setNote(e.target.value)} />
           {fieldError('note')}
@@ -335,7 +335,7 @@ function CutoffsForm({ shipment, ...props }: FormProps) {
       <ErrorNote error={error} />
       <label className="field">
         <span>서류 마감 (UTC)</span>
-        <input type="datetime-local" name="docCutoffAt" value={doc} onChange={(e) => setDoc(e.target.value)} />
+        <input type="datetime-local" name="docCutoffAt" autoFocus value={doc} onChange={(e) => setDoc(e.target.value)} />
       </label>
       <label className="field">
         <span>반입 마감 (UTC)</span>
