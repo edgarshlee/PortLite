@@ -109,6 +109,14 @@ M1 산출물. 견적부터 도착까지 P1 흐름의 애그리거트, 상태 전
 | `latestEta` | 처음에는 `originalEta`. 이후 `ETA_UPDATED` 이벤트로 갱신 |
 | `latestEtaAsOf`, `positionAsOf` | 처음에는 `null`. 각각 첫 유효 ETA·위치 보고의 `occurredAt`부터 기록 |
 | `delayed` | `false` |
+| `docCutoffAt`, `cargoCutoffAt` | `null`. 운영자가 입력 |
+| 마일스톤 6단계 | 부킹 승인(완료), 공급사 출고, 선적항 반입, 출항(예정 = `plannedEtd` 00:00 UTC), 도착(예정 = `originalEta`), 인도. 이력 3행(SYSTEM) |
+
+### 마일스톤 ([milestone-tracking/plan.md](milestone-tracking/plan.md))
+- 단계마다 `originalPlannedAt`(기준선, 불변) · `plannedAt`(현재 예정) · `actualAt`(실제)을 둔다. 순서는 강제하지 않는다.
+- 모든 변경은 `Shipment`의 `plan` · `recordActual` · `undoActual` · `changeCutoffs`를 지나고, 출처(`SYSTEM`/`MANUAL`/`CARRIER`)와 함께 `shipment_milestone_change`에 추가만 한다.
+- 상태 동기화: 변경 후 `status = 도착 실제 있음 ? ARRIVED : 출항 실제 있음 ? DEPARTED : BOOKED`. 수기 입력 단계에서는 출항 되돌리기로 `DEPARTED → BOOKED`가 될 수 있다(가장 뒤 완료 단계 + MANUAL 기록만).
+- 도착 예정 변경은 `latestEta`·`latestEtaAsOf`를 함께 바꾸고 `delayed`를 다시 판정한다.
 
 ### 상태 다이어그램
 
@@ -119,6 +127,7 @@ stateDiagram-v2
     BOOKED --> ARRIVED: VESSEL_ARRIVED (역순 도착)
     DEPARTED --> ARRIVED: VESSEL_ARRIVED
     BOOKED --> CANCELLED: 운영자 취소
+    DEPARTED --> BOOKED: 운영자 출항 되돌리기(MANUAL 기록만)
     ARRIVED --> [*]
     CANCELLED --> [*]
 ```
@@ -152,6 +161,9 @@ stateDiagram-v2
 
 ### 지연 판정
 - `delayed = status ∈ {BOOKED, DEPARTED} && latestEta > originalEta + 24h`
+- 단계 지연 `OVERDUE`(저장 안 함, 조회 시 계산): 실제 없음 && 뒤 단계 실제 없음 && `now > plannedAt + 24h`. 취소된 선적은 제외
+- 늦은 완료 `late`(계산): `actualAt > originalPlannedAt + 24h`
+- 예정일을 늦추거나 늦은 완료를 기록하면 지연 사유(`DelayReason`)가 필요하다
   - 24h 기준값은 설정(`portlite.delay-threshold`)으로 바꿀 수 있다.
   - 기준과 정확히 같으면 정상이고, 기준을 초과하면 지연이다. 두 경곗값을 테스트한다.
 - `false → true`가 되면 `ShipmentDelayDetected`를 발행한다. notification 모듈이 이를 받아 화주 알림을 만든다.
@@ -161,6 +173,7 @@ stateDiagram-v2
 ### 동시성
 - 같은 선적의 선사 이벤트는 한 파티션에서 Kafka에 기록된 순서로 처리된다. 발생 시각의 순서는 앞의 전이표와 최신성 규칙으로 처리한다.
 - 운영자 취소와 이벤트 처리가 겹치면 Shipment의 `@Version`으로 충돌을 감지한다. 이벤트 처리 쪽은 재시도 대상 예외로 다시 처리한다.
+- 마일스톤 명령과 운영자 취소는 선적 행을 `findForUpdate`로 잠그고 처리한다. 출항 기록과 취소가 겹치면 먼저 잠근 쪽만 성공한다.
 
 ## 6. 권한
 
@@ -169,6 +182,7 @@ stateDiagram-v2
 | 견적 | 본인 것만 생성·조회·수락 | 조회 |
 | 부킹 | 본인 것만 조회 | 전체 조회, 승인·거절 |
 | 선적·타임라인 | 본인 것만 조회 | 전체 조회, 취소 |
+| 마일스톤·마감·변경 이력 | 본인 것만 조회 | 전체 조회, 예정·실제 입력, 되돌리기, 마감 변경 |
 | 발주 | 본인 것만 등록·조회·출고 확정·취소 | 조회 |
 | 품목 배정 | 본인 부킹만 조회·변경 | 전체 조회·변경(부킹 화주의 발주 품목만) |
 | 알림 | 본인 것만 | - |
@@ -191,6 +205,8 @@ erDiagram
     po_line ||--o{ po_allocation : "allocated to"
     booking ||--o{ po_allocation : carries
     shipment ||--o{ carrier_event : receives
+    shipment ||--|{ shipment_milestone : "6단계"
+    shipment ||--o{ shipment_milestone_change : "변경 이력"
     shipment ||--o{ notification : triggers
     users ||--o{ notification : receives
 
@@ -294,7 +310,32 @@ erDiagram
         numeric last_latitude
         numeric last_longitude
         timestamptz position_as_of
+        timestamptz doc_cutoff_at
+        timestamptz cargo_cutoff_at
         bigint version
+    }
+    shipment_milestone {
+        bigint id PK
+        bigint shipment_id FK "shipment_id+code 유일"
+        varchar code "BOOKING_CONFIRMED..DELIVERY"
+        timestamptz original_planned_at "기준선"
+        timestamptz planned_at
+        timestamptz actual_at
+        varchar updated_source "SYSTEM|MANUAL|CARRIER"
+        bigint updated_by FK
+        varchar reason_code
+    }
+    shipment_milestone_change {
+        bigint id PK
+        bigint shipment_id FK
+        varchar subject "단계 코드|DOC_CUTOFF|CARGO_CUTOFF"
+        varchar change_type "PLAN|ACTUAL|UNDO"
+        timestamptz before_at
+        timestamptz after_at
+        varchar reason_code
+        varchar source
+        bigint changed_by FK
+        timestamptz changed_at
     }
     carrier_event {
         uuid event_id PK
