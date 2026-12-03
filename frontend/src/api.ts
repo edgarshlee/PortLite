@@ -1,3 +1,5 @@
+import type { Milestone } from './milestones'
+
 export type Role = 'SHIPPER' | 'OPERATOR'
 export type Mode = 'FCL' | 'LCL'
 export type QuoteStatus = 'ISSUED' | 'ACCEPTED' | 'EXPIRED'
@@ -70,6 +72,9 @@ export interface Shipment {
   status: ShipmentStatus
   delayed: boolean
   createdAt: string
+  docCutoffAt: string | null
+  cargoCutoffAt: string | null
+  milestones: Milestone[]
 }
 
 export interface Session { token: string; user: User }

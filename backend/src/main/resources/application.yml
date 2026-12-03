@@ -27,3 +27,5 @@ portlite:
     # shortcut: 개발용 기본 키, 운영 배포 시 JWT_SECRET 환경 변수 필수
     secret: ${JWT_SECRET:portlite-dev-only-secret-change-me-0123456789}
     ttl: ${JWT_TTL:8h}
+  # 지연 판정 기준값: ETA 지연·단계 OVERDUE·늦은 완료(docs/milestone-tracking/plan.md 4장)
+  delay-threshold: 24h
