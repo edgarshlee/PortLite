@@ -147,7 +147,7 @@ status = ARRIVAL.actualAt 있음   → ARRIVED
 |-------|-----------------------------|
 | `DONE` | `actualAt` 있음(늦었으면 `late=true`) |
 | `SKIPPED` | 뒤 단계 중 하나라도 `actualAt` 있음 |
-| `OVERDUE` | ② 조건 |
+| `OVERDUE` | ② 조건, 단 취소된 선적은 제외 |
 | `UPCOMING` | 그 밖(예정일 없음 포함) |
 
 화면의 `data-state`(done / next / todo / late)는 프론트가 이 값으로 정한다: `DONE`→done, `OVERDUE`→late, 완료되지 않은 첫 단계→next, 나머지→todo, `SKIPPED`→todo + "기록 없음".
