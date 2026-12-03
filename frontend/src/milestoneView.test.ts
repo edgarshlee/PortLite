@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Shipment } from './api'
-import { cutoffTone, isDelayed, milestoneSteps, relativeTime, rescheduledFrom, shortDate, stepDate } from './milestoneView'
+import { cutoffTone, inputToInstant, isDelayed, milestoneSteps, relativeTime, rescheduledFrom, shortDate, stepDate } from './milestoneView'
 import { MILESTONE_CODES, type Milestone, type MilestoneState } from './milestones'
 
 const milestone = (state: MilestoneState, extra: Partial<Milestone> = {}): Milestone => ({
@@ -57,6 +57,13 @@ describe('날짜 표시', () => {
     expect(relativeTime('2026-12-08T08:00:00Z', now)).toBe('4일 남음')
     expect(relativeTime('2026-12-04T07:00:00Z', now)).toBe('5시간 남음')
     expect(relativeTime('2026-12-02T00:00:00Z', now)).toBe('2일 지남')
+  })
+
+  it('손대지 않은 입력은 원래 instant(초·밀리초 포함)를 유지한다', () => {
+    expect(inputToInstant('2026-12-08T09:10', '2026-12-08T09:10:37.123Z')).toBe('2026-12-08T09:10:37.123Z')
+    expect(inputToInstant('2026-12-08T09:11', '2026-12-08T09:10:37.123Z')).toBe('2026-12-08T09:11:00.000Z')
+    expect(inputToInstant('', '2026-12-08T09:10:37.123Z')).toBeNull()
+    expect(inputToInstant('2026-12-08T09:10', null)).toBe('2026-12-08T09:10:00.000Z')
   })
 
   it('마감 48시간 안은 임박, 지났으면 지남', () => {

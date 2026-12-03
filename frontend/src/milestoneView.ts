@@ -44,6 +44,9 @@ export const fullDateTime = (instant: string) => new Date(instant).toISOString()
 /** datetime-local 입력값(UTC로 해석) ↔ instant */
 export const toInputValue = (instant: string | null) => (instant ? new Date(instant).toISOString().slice(0, 16) : '')
 export const fromInputValue = (value: string) => new Date(`${value}:00Z`).toISOString()
+/** 입력을 instant로. 손대지 않은 칸(분 단위로 잘려 보이는 원래 값)은 원래 instant를 그대로 돌려 초 이하가 잘리지 않게 한다 */
+export const inputToInstant = (value: string, original: string | null) =>
+  original && value === toInputValue(original) ? original : value ? fromInputValue(value) : null
 
 /** "3일 남음", "5시간 남음", "2일 지남" */
 export function relativeTime(instant: string, now = new Date()): string {

@@ -1,51 +1,44 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useReducer, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, type ApiError, type Shipment } from '../api'
 import { useAuth } from '../auth'
 import { CutoffBox, DelayBadge, ErrorNote, Icon, Lane, Loading, Milestones, StatusBadge } from '../components'
 import { useApi } from '../hooks'
-import { fromInputValue, fullDateTime, isDelayed, milestoneSteps, rescheduledFrom, toInputValue } from '../milestoneView'
+import { fullDateTime, inputToInstant, isDelayed, milestoneSteps, rescheduledFrom, toInputValue } from '../milestoneView'
 import {
   DELAY_REASON_LABELS, MILESTONE_LABELS, type ChangeSubject, type DelayReason, type Milestone, type MilestoneChange,
 } from '../milestones'
-
-type Edit = { kind: 'plan' | 'actual' | 'undo'; milestone: Milestone } | { kind: 'cutoffs' }
+import { detailReducer, editAllowed, initialDetail, STALE_CODES, type Edit } from '../shipmentDetail'
 
 const SUBJECT_LABELS: Record<ChangeSubject, string> = { ...MILESTONE_LABELS, DOC_CUTOFF: '서류 마감', CARGO_CUTOFF: '반입 마감' }
 const KIND_LABELS = { plan: '예정 변경', actual: '실제 기록', undo: '되돌리기' }
 const DAY = 24 * 60 * 60 * 1000
-/** 서버 상태가 이 화면과 달라 생긴 409: 화면을 새로 받아야 고칠 수 있다 */
-const STALE_CODES = ['SHIPMENT_CANCELLED', 'MILESTONE_ALREADY_DONE', 'MILESTONE_UNDO_NOT_ALLOWED', 'MILESTONE_NOT_EDITABLE']
 
 export function ShipmentDetailPage() {
   const { id } = useParams()
   const { user } = useAuth()
   const fetched = useApi<Shipment>(`/api/shipments/${id}`)
   const changes = useApi<MilestoneChange[]>(`/api/shipments/${id}/milestone-changes`)
+  const [{ saved, edit: opened, notice, error }, dispatch] = useReducer(detailReducer, initialDetail)
   // 변경 API가 돌려준 최신 선적. 다른 선적으로 이동하면 버린다
-  const [saved, setSaved] = useState<Shipment | null>(null)
-  const [edit, setEdit] = useState<Edit | null>(null)
-  const [notice, setNotice] = useState('')
   const shipment = saved && String(saved.id) === id ? saved : fetched.data
   const isOperator = user?.role === 'OPERATOR'
+  // 다시 받은 선적에서 더 이상 할 수 없는 작업이면(다른 운영자가 먼저 바꿈) 폼을 닫는다
+  const edit = opened && shipment && editAllowed(opened, shipment) ? opened : null
 
   function done(next: Shipment, message: string) {
-    setSaved(next)
-    setEdit(null)
-    setNotice(message)
+    dispatch({ type: 'done', shipment: next, message })
     changes.reload()
   }
 
-  function stale() {
-    setSaved(null)
+  function stale(err: ApiError) {
+    dispatch({ type: 'stale', error: err })
     fetched.reload()
     changes.reload()
   }
 
-  function startEdit(next: Edit) {
-    setEdit(next)
-    setNotice('')
-  }
+  const startEdit = (next: Edit) => dispatch({ type: 'start', edit: next })
+  const close = () => dispatch({ type: 'close' })
 
   if (!shipment) {
     return (
@@ -75,13 +68,14 @@ export function ShipmentDetailPage() {
       </header>
 
       {notice && <p className="notice" role="status">{notice}</p>}
+      <ErrorNote error={error} />
 
       <section className="panel shipment-summary" aria-label="운송 요약">
         <Lane pol={shipment.pol} pod={shipment.pod} />
         <Milestones shipment={shipment} />
         <CutoffBox shipment={shipment} />
         {editable && edit?.kind !== 'cutoffs' && <button type="button" className="button button--small" onClick={() => startEdit({ kind: 'cutoffs' })}>마감 변경</button>}
-        {editable && edit?.kind === 'cutoffs' && <CutoffsForm shipment={shipment} onDone={done} onStale={stale} onCancel={() => setEdit(null)} />}
+        {editable && edit?.kind === 'cutoffs' && <CutoffsForm shipment={shipment} onDone={done} onStale={stale} onCancel={close} />}
       </section>
 
         <section className="panel" aria-labelledby="milestone-title">
@@ -103,11 +97,11 @@ export function ShipmentDetailPage() {
               <tbody>
                 {steps.map(({ milestone: m, label, state, skipped }) => {
                   const from = rescheduledFrom(m)
-                  const open = edit && edit.kind !== 'cutoffs' && edit.milestone.code === m.code ? edit : null
+                  const open = edit && edit.kind !== 'cutoffs' && edit.code === m.code ? edit : null
                   return (
                     <MilestoneRows key={m.code} open={!!open} colSpan={editable ? 5 : 4} form={open && (
                       <MilestoneForm key={`${m.code}-${open.kind}`} shipment={shipment} milestone={m} kind={open.kind}
-                        onDone={done} onStale={stale} onCancel={() => setEdit(null)} />
+                        onDone={done} onStale={stale} onCancel={close} />
                     )}>
                       <th scope="row">
                         <span className="step-name" data-state={state}>{label}</span>
@@ -126,9 +120,9 @@ export function ShipmentDetailPage() {
                       {editable && (
                         <td>
                           <div className="row-actions">
-                          {m.editable && !m.actualAt && <button type="button" className="button button--small" aria-label={`${label} 예정 변경`} onClick={() => startEdit({ kind: 'plan', milestone: m })}>예정 변경</button>}
-                          {m.editable && <button type="button" className="button button--small" aria-label={`${label} ${m.actualAt ? '실제 정정' : '실제 기록'}`} onClick={() => startEdit({ kind: 'actual', milestone: m })}>{m.actualAt ? '실제 정정' : '실제 기록'}</button>}
-                          {m.undoable && <button type="button" className="button button--small" aria-label={`${label} 되돌리기`} onClick={() => startEdit({ kind: 'undo', milestone: m })}>되돌리기</button>}
+                          {m.editable && !m.actualAt && <button type="button" className="button button--small" aria-label={`${label} 예정 변경`} onClick={() => startEdit({ kind: 'plan', code: m.code })}>예정 변경</button>}
+                          {m.editable && <button type="button" className="button button--small" aria-label={`${label} ${m.actualAt ? '실제 정정' : '실제 기록'}`} onClick={() => startEdit({ kind: 'actual', code: m.code })}>{m.actualAt ? '실제 정정' : '실제 기록'}</button>}
+                          {m.undoable && <button type="button" className="button button--small" aria-label={`${label} 되돌리기`} onClick={() => startEdit({ kind: 'undo', code: m.code })}>되돌리기</button>}
                           </div>
                         </td>
                       )}
@@ -202,11 +196,11 @@ function HistoryItem({ change: c }: { change: MilestoneChange }) {
 interface FormProps {
   shipment: Shipment
   onDone: (shipment: Shipment, message: string) => void
-  onStale: () => void
+  onStale: (error: ApiError) => void
   onCancel: () => void
 }
 
-/** 저장 요청 공통: busy, 서버 오류 표시, 서버 상태가 바뀐 409면 화면을 새로 받는다. */
+/** 저장 요청 공통: busy와 폼 안 오류. 서버 상태가 바뀐 409는 페이지로 올려 다시 받은 뒤에도 사유가 남게 한다. */
 function useSubmit({ onDone, onStale }: Pick<FormProps, 'onDone' | 'onStale'>) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
@@ -217,8 +211,8 @@ function useSubmit({ onDone, onStale }: Pick<FormProps, 'onDone' | 'onStale'>) {
       onDone(await api<Shipment>(path, { method, body }), message)
     } catch (e) {
       const err = e as ApiError
-      setError(err)
-      if (err.code && STALE_CODES.includes(err.code)) onStale()
+      if (err.code && STALE_CODES.includes(err.code)) onStale(err)
+      else setError(err)
       return err
     } finally {
       setBusy(false)
@@ -237,11 +231,11 @@ function MilestoneForm({ shipment, milestone: m, kind, ...props }: FormProps & {
   const { busy, error, submit } = useSubmit(props)
   const formRef = useRef<HTMLFormElement>(null)
 
-  const instant = at ? fromInputValue(at) : null
   const current = kind === 'plan' ? m.plannedAt : kind === 'actual' ? m.actualAt : null
+  const instant = inputToInstant(at, current)
   // plan.md 3장 사유 규칙을 미리 알려 준다. 최종 판단은 서버(422)
   const reasonNeeded = kind === 'plan'
-    ? !!(instant && m.plannedAt && instant > new Date(m.plannedAt).toISOString())
+    ? !!(instant && m.plannedAt && new Date(instant).getTime() > new Date(m.plannedAt).getTime())
     : kind === 'actual' && !!(instant && m.originalPlannedAt && new Date(instant).getTime() > new Date(m.originalPlannedAt).getTime() + DAY)
   const errors = {
     at: kind !== 'undo' && !at ? '일시를 입력하세요.'
@@ -256,8 +250,10 @@ function MilestoneForm({ shipment, milestone: m, kind, ...props }: FormProps & {
   async function save(event: FormEvent) {
     event.preventDefault()
     setTried(true)
-    if (Object.values(errors).some(Boolean)) {
-      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    // 렌더 전이라 aria-invalid가 아직 없으므로 검증 결과로 첫 오류 칸을 찾는다
+    const first = (['at', 'reason', 'note'] as const).find((field) => errors[field])
+    if (first) {
+      formRef.current?.querySelector<HTMLElement>(`[name="${first === 'reason' ? 'reasonCode' : first}"]`)?.focus()
       return
     }
     const base = `/api/shipments/${shipment.id}/milestones/${m.code}`
@@ -327,7 +323,7 @@ function CutoffsForm({ shipment, ...props }: FormProps) {
   function save(event: FormEvent) {
     event.preventDefault()
     void submit(`/api/shipments/${shipment.id}/cutoffs`, 'PUT',
-      { docCutoffAt: doc ? fromInputValue(doc) : null, cargoCutoffAt: cargo ? fromInputValue(cargo) : null }, '마감을 저장했습니다.')
+      { docCutoffAt: inputToInstant(doc, shipment.docCutoffAt), cargoCutoffAt: inputToInstant(cargo, shipment.cargoCutoffAt) }, '마감을 저장했습니다.')
   }
 
   return (
