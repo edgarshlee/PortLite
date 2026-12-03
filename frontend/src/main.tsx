@@ -13,9 +13,13 @@ import { OverviewPage } from './pages/OverviewPage'
 import { QuoteDetailPage } from './pages/QuoteDetailPage'
 import { QuoteListPage } from './pages/QuoteListPage'
 import { QuoteNewPage } from './pages/QuoteNewPage'
+import { ShipmentDetailPage } from './pages/ShipmentDetailPage'
 import { ShipmentListPage } from './pages/ShipmentListPage'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles.css'
+
+// shortcut: 백엔드 마일스톤 API 전 개발용 mock, 실연동(F5) 후 src/mock과 이 줄을 지운다
+if (import.meta.env.VITE_MILESTONE_MOCK === '1') await import('./mock/milestoneMock')
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -30,6 +34,7 @@ const router = createBrowserRouter([
       { path: '/orders', element: <OrderListPage /> },
       { path: '/orders/:id', element: <OrderDetailPage /> },
       { path: '/shipments', element: <ShipmentListPage /> },
+      { path: '/shipments/:id', element: <ShipmentDetailPage /> },
     ],
   },
   {

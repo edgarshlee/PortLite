@@ -937,7 +937,7 @@ a:hover {
 .milestones {
   display: flex;
   flex: 1;
-  min-width: 216px;
+  min-width: 368px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1001,41 +1001,146 @@ a:hover {
   box-shadow: inset 0 0 0 2px var(--color-track), 0 0 0 3px var(--color-track-halo);
 }
 
-/* 세로 마일스톤(운송 열) */
-.milestones--vertical {
-  flex-direction: column;
-  min-width: 0;
+.milestones li[data-state='late'] {
+  color: var(--status-danger-fg);
+  font-weight: var(--weight-semibold);
 }
 
-.milestones--vertical li {
-  padding: 0 0 var(--space-4) 28px;
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
+.milestones li[data-state='late']::before {
+  background: var(--color-danger);
+  box-shadow: 0 0 0 3px var(--status-danger-bg);
 }
 
-.milestones--vertical li:last-child {
-  padding-bottom: 0;
+/* 세로 마일스톤(운송 열·선적 상세): 파란 실선 = 완료, 점선 = 남음, 빈 원 = 다음 단계, 빨간 원 = 지연 */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.milestones--vertical li::before {
+.timeline li {
+  position: relative;
+  padding: 0 0 var(--space-3) 28px;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
   top: 4px;
   left: 3px;
   width: 12px;
   height: 12px;
+  border-radius: 50%;
+  background: var(--color-track);
+  box-shadow: 0 0 0 3px var(--color-track-halo);
 }
 
-.milestones--vertical li:not(:last-child)::after {
+.timeline li::after {
+  content: '';
+  position: absolute;
   top: 20px;
   bottom: 0;
   left: 8px;
-  right: auto;
-  border-top: 0;
-  border-left: 2px dashed var(--color-border-strong);
+  border-left: 2px solid var(--color-track);
 }
 
-.milestones--vertical li[data-state='done']:not(:last-child)::after {
-  border-left-style: solid;
-  border-color: var(--color-track);
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline li:last-child::after {
+  display: none;
+}
+
+.timeline li:not([data-state='done'])::after {
+  border-left-style: dashed;
+  border-color: var(--color-border-strong);
+}
+
+.timeline li[data-state='next']::before {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--color-track), 0 0 0 3px var(--color-track-halo);
+}
+
+.timeline li[data-state='todo']::before {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--color-border-strong);
+}
+
+.timeline li[data-state='late']::before {
+  background: var(--color-danger);
+  box-shadow: 0 0 0 3px var(--status-danger-bg);
+}
+
+.timeline .step {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}
+
+.timeline .step span {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.timeline li[data-state='next'] .step span {
+  color: var(--status-info-fg);
+  font-weight: var(--weight-semibold);
+}
+
+.timeline li[data-state='late'] .step span,
+.late-mark {
+  color: var(--status-danger-fg);
+  font-weight: var(--weight-semibold);
+}
+
+.late-mark {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+/* 마감 상자: 48시간 안 = 황토, 지남 = 빨강, 그 밖 = 회색 */
+.deadline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+}
+
+.deadline ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.deadline b {
+  color: var(--color-text);
+}
+
+.deadline--soon {
+  border-color: var(--status-warning-border);
+  background: var(--status-warning-bg);
+  color: var(--status-warning-fg);
+}
+
+.deadline--passed {
+  border-color: var(--status-danger-border);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-fg);
 }
 
 /* ============ 9. 정보 목록 ============ */
@@ -2153,32 +2258,49 @@ legend {
     grid-column: 1 / -1;
   }
 
-  .split--allocation .pane--context .milestones--vertical {
-    flex-direction: row;
+  /* 접힌 띠에서는 세로 타임라인을 가로 점선으로 줄이고 사유 줄은 숨긴다 */
+  .split--allocation .pane--context .timeline {
+    display: flex;
   }
 
-  .split--allocation .pane--context .milestones--vertical li {
-    padding: var(--space-4) 0 0;
+  .split--allocation .pane--context .timeline li {
+    flex: 1;
+    padding: var(--space-4) var(--space-2) 0 0;
     font-size: var(--text-caption);
   }
 
-  .split--allocation .pane--context .milestones--vertical li::before {
+  .split--allocation .pane--context .timeline li::before {
     top: 0;
     left: 0;
+    width: 10px;
+    height: 10px;
   }
 
-  .split--allocation .pane--context .milestones--vertical li:not(:last-child)::after {
+  .split--allocation .pane--context .timeline li::after {
     top: 4px;
     bottom: auto;
     left: 10px;
     right: 0;
     border-left: 0;
-    border-top: 2px dashed var(--color-border-strong);
+    border-top: 2px solid var(--color-track);
   }
 
-  .split--allocation .pane--context .milestones--vertical li[data-state='done']:not(:last-child)::after {
-    border-top-style: solid;
-    border-color: var(--color-track);
+  .split--allocation .pane--context .timeline li:not([data-state='done'])::after {
+    border-top-style: dashed;
+    border-color: var(--color-border-strong);
+  }
+
+  .split--allocation .pane--context .timeline .step {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .split--allocation .pane--context .timeline .meta {
+    display: none;
+  }
+
+  .split--allocation .pane--context .deadline {
+    grid-column: 1 / -1;
   }
 
   .split--allocation .pane--context .card-panel {
@@ -2187,7 +2309,7 @@ legend {
     background: transparent;
   }
 
-  .split--allocation .pane--context .card-panel h3 {
+  .split--allocation .pane--context .card-panel .section-title {
     display: none;
   }
 
@@ -2389,4 +2511,139 @@ legend {
   .stat-value {
     font-size: 30px;
   }
+}
+
+/* ============ 선적 상세: 마일스톤 표 · 마감 · 변경 이력 ============ */
+.section-title--tight {
+  margin: 0 0 var(--space-3);
+}
+
+.section-title--tight h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.shipment-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+}
+
+.shipment-summary .lane {
+  flex: 0 1 240px;
+}
+
+.shipment-summary .milestones-wrap {
+  flex: 1 1 400px;
+}
+
+.shipment-summary .milestone-form {
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+}
+
+.shipment-summary .milestone-form > :is(.error-note, .meta, .actions) {
+  grid-column: 1 / -1;
+}
+
+.card-top .status + .status {
+  margin-left: 0;
+}
+
+.milestone-table tbody th {
+  height: var(--row-height);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.milestone-table .num {
+  white-space: nowrap;
+}
+
+.milestone-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.milestone-table .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.milestone-table tr.is-editing > * {
+  background: var(--color-surface-selected);
+}
+
+.milestone-table .edit-row > td {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-surface-selected);
+  border-bottom: 1px solid var(--color-border-selected);
+}
+
+.step-name[data-state='next'] {
+  color: var(--status-info-fg);
+}
+
+.step-name[data-state='late'] {
+  color: var(--status-danger-fg);
+}
+
+.milestone-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.milestone-form h3 {
+  margin: 0;
+}
+
+.milestone-form .field-row,
+.milestone-form .actions,
+.milestone-form .error-note {
+  margin: 0;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-danger);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+select[aria-invalid='true'] {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 3px var(--status-danger-bg);
+}
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.history li:last-child {
+  border-bottom: 0;
+}
+
+.history .num {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }

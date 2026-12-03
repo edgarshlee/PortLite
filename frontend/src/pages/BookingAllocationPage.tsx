@@ -1,10 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { allocationRows, currentAllocation, withLatestStatus } from '../allocation'
 import { Link, useParams } from 'react-router'
-import { api, type ApiError, type Booking, type Shipment, type ShipmentStatus } from '../api'
-import { ErrorNote, Icon, Lane, Loading, Milestones, StatusBadge } from '../components'
+import { api, type ApiError, type Booking, type Shipment } from '../api'
+import { CutoffBox, DelayBadge, ErrorNote, Icon, Lane, Loading, Milestones, StatusBadge } from '../components'
 import { formatDateTime, modeLabel, STATUS_LABELS, type AnyStatus } from '../format'
 import { useApi } from '../hooks'
+import { isDelayed, milestoneOf, rescheduledFrom, shortDate } from '../milestoneView'
+import type { Milestone } from '../milestones'
 import type { AllocationRequest, BookingAllocations, PurchaseOrder } from '../orders'
 
 const count = (n: number) => n.toLocaleString('ko-KR')
@@ -19,6 +21,8 @@ export function BookingAllocationPage() {
   const current = currentAllocation(data, latest)
   const list = bookings.data && current ? withLatestStatus(bookings.data, current) : bookings.data
   const booking = list?.find((b) => String(b.id) === id)
+  const shipments = useApi<Shipment[]>('/api/shipments')
+  const delayed = new Set(shipments.data?.filter(isDelayed).map((s) => s.bookingId))
 
   return (
     <div className="split split--allocation">
@@ -34,6 +38,7 @@ export function BookingAllocationPage() {
                   <Icon name="box" />
                   <span className="card-title code">{b.bookingNo}</span>
                   <StatusBadge status={b.status} />
+                  {delayed.has(b.id) && <DelayBadge />}
                 </div>
                 <Lane pol={b.pol} pod={b.pod} />
                 <div className="card-foot">
@@ -135,25 +140,39 @@ function Voyage({ booking, allocation }: { booking: Booking; allocation: Booking
 
 function ShipmentFacts({ booking, shipmentId, total, lines }: { booking: Booking; shipmentId: number; total: number; lines: number }) {
   const { data: shipment, error } = useApi<Shipment>(`/api/shipments/${shipmentId}`)
+  const departure = shipment && milestoneOf(shipment, 'DEPARTURE')
+  const arrival = shipment && milestoneOf(shipment, 'ARRIVAL')
   return (
     <>
       <dl className="kv">
         <dt>선적</dt><dd className="code">{booking.shipment?.shipmentNo}</dd>
         <dt>선사 참조</dt><dd>{booking.shipment?.carrierBookingRef}</dd>
         <dt>방식</dt><dd>{modeLabel(booking.mode)}</dd>
-        <dt>출항 예정 (ETD)</dt><dd>{shipment?.plannedEtd ?? booking.etd}</dd>
-        {shipment && <><dt>도착 예정 (ETA)</dt><dd>{shipment.latestEta.slice(0, 10)}</dd></>}
+        <dt>출항 (ETD)</dt><dd>{departure ? <PlanActual m={departure} /> : booking.etd}</dd>
+        {arrival && <><dt>도착 (ETA)</dt><dd><PlanActual m={arrival} /></dd></>}
         <dt>배정</dt><dd>품목 {lines}개 · {count(total)}개</dd>
       </dl>
       <ErrorNote error={error} />
+      {shipment && shipment.status !== 'CANCELLED' && <CutoffBox shipment={shipment} />}
       {shipment && (
         <section className="card-panel" aria-labelledby="progress-title">
-          <h3 id="progress-title">진행</h3>
-          <Milestones status={shipment.status as ShipmentStatus} delayed={shipment.delayed} vertical />
+          <div className="section-title section-title--tight">
+            <h3 id="progress-title">마일스톤 {isDelayed(shipment) && <DelayBadge />}</h3>
+            <Link className="caption" to={`/shipments/${shipment.id}`}>상세·이력</Link>
+          </div>
+          <Milestones shipment={shipment} vertical />
         </section>
       )}
     </>
   )
+}
+
+/** "12-11 (예정 12-10)" 또는 "12-27 예정 (최초 12-24)" */
+function PlanActual({ m }: { m: Milestone }) {
+  if (m.actualAt) return <>{shortDate(m.actualAt)} 실제{m.plannedAt && <span className="meta"> · 예정 {shortDate(m.plannedAt)}</span>}</>
+  if (!m.plannedAt) return <>예정 없음</>
+  const from = rescheduledFrom(m)
+  return <>{shortDate(m.plannedAt)} 예정{from && <span className="meta"> · 최초 {from}</span>}</>
 }
 
 interface AllocationActions {
