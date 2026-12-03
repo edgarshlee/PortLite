@@ -195,7 +195,7 @@ status = ARRIVAL.actualAt 있음   → ARRIVED
 | `MilestoneCode` (public enum) | 2장 6단계. 선언 순서가 단계 순서 |
 | `DelayReason` (public enum) | 4장 사유 코드 |
 | `ChangeSource` (public enum) | `SYSTEM, MANUAL, CARRIER` |
-| `ShipmentMilestone` (엔티티) | 복합 키(`shipmentId`, `code`). 현재 값 + 마지막 변경 요약 |
+| `ShipmentMilestone` (엔티티) | 대리 키 `id` + 유일(`shipment_id`, `code`). `PoLine`처럼 `Shipment`가 cascade로 저장한다. 현재 값 + 마지막 변경 요약 |
 | `MilestoneChange` (엔티티) | 이력 한 행 |
 | `MilestoneChangeRepository` | `findByShipmentIdOrderByIdDesc` |
 | `MilestoneState` | 4장 `state`/`late` 계산. **순수 함수**(`now`, 기준값을 인자로 받는다) → 단위 테스트 |
@@ -235,6 +235,7 @@ ALTER TABLE shipment
     ADD COLUMN cargo_cutoff_at TIMESTAMPTZ;
 
 CREATE TABLE shipment_milestone (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     shipment_id         BIGINT      NOT NULL REFERENCES shipment (id),
     code                VARCHAR(20) NOT NULL CHECK (code IN ('BOOKING_CONFIRMED', 'CARGO_READY', 'GATE_IN',
                                                              'DEPARTURE', 'ARRIVAL', 'DELIVERY')),
@@ -249,7 +250,7 @@ CREATE TABLE shipment_milestone (
     updated_at          TIMESTAMPTZ,
     reason_code         VARCHAR(20),
     note                VARCHAR(500),
-    PRIMARY KEY (shipment_id, code),
+    UNIQUE (shipment_id, code),
     CHECK ((original_planned_at IS NULL) = (planned_at IS NULL)),
     -- 수기 입력이면 입력자가 있다
     CHECK (updated_source IS DISTINCT FROM 'MANUAL' OR updated_by IS NOT NULL)
